@@ -10,7 +10,7 @@ Work in progress; see [the plan](PLAN.md). Saving to HashBin needs a client ID
 (`hashbinClientId` in `app-config.json`).
 
 - [Formats](docs/formats/README.md): Tasklines (the native format), GitHub checklists,
-  Obsidian Tasks and todo.txt
+  Obsidian Tasks, todo.txt, Org-mode, TaskPaper and [x]it!
 - [Links](docs/url-format.md): what a link contains
 
 ## Run locally

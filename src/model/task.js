@@ -8,7 +8,7 @@ export const emptyPerson = () => ({ key: null, title: '', can: [], free: null, a
 export const isFinished = task => task.status === 'done' || task.status === 'cancelled';
 
 // raw: { title, sections, tasks, people, diagnostics }. A raw task's `parent` is
-// an index into tasks; `after` entries name other tasks by key.
+// an index into tasks; `after` entries name other tasks by key, or by index.
 export function finishModel(raw) {
   const diagnostics = [...raw.diagnostics ?? []], keys = new Map();
   const tasks = raw.tasks.map((task, index) => ({ ...task, id: `t${index}`, parent: task.parent === null ? null : `t${task.parent}` }));
@@ -34,8 +34,8 @@ export function finishModel(raw) {
   }
   for (const task of tasks) {
     task.dependsOn = [];
-    for (const { key, type = 'FS', lag = 0 } of task.after) {
-      const target = keys.get(key);
+    for (const { key, index, type = 'FS', lag = 0 } of task.after) {
+      const target = index === undefined ? keys.get(key) : tasks[index];
       if (!target) problem('warning', task, `No task is named “${key}”.`);
       else if (!task.dependsOn.some(item => item.id === target.id && item.type === type)) task.dependsOn.push({ id: target.id, type, lag });
     }

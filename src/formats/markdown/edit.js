@@ -9,10 +9,10 @@ export const markdownEditor = flavor => (src, task, change, today) => {
   return [box, ...(date === undefined ? [] : field(src, source, 'done', date, marks.done))];
 };
 // Sets, replaces or removes one field of a task.
-export function field(src, source, key, value, mark) {
+export function field(src, source, key, value, mark, close = '') {
   const span = source.fields[key];
-  if (value && span) return [{ ...span, text: mark + value }];
-  if (value) return [{ from: source.end, to: source.end, text: ` ${mark}${value}` }];
+  if (value && span) return [{ ...span, text: mark + value + close }];
+  if (value) return [{ from: source.end, to: source.end, text: ` ${mark}${value}${close}` }];
   if (!span) return [];
   let { from } = span;
   while (from > 0 && /[ \t]/.test(src[from - 1])) from--;

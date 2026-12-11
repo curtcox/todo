@@ -47,6 +47,7 @@ export function blockerText(blocker, view) {
   switch (blocker.kind) {
     case 'task': return blocker.until ? `${dayLabel(blocker.until, view.today)} (after ${name})` : name;
     case 'capability': return `${name}, which gives ${blocker.capability}`;
+    case 'question': return 'an answer (it is marked as in question)';
     case 'parts': return `its part ${name}`;
     default: return `someone or something that gives ${blocker.capability}`;
   }
@@ -58,7 +59,7 @@ export function chips(task, view, { state = true } = {}) {
   const closed = isClosed(task), list = [];
   if (state && task.state !== 'ready' && task.state !== 'done') list.push(chip(task.state, STATES[task.state]));
   if (task.overdue) list.push(chip('overdue', 'Overdue'));
-  if (task.due || !closed) list.push(dueButton(task, view));
+  if (task.due || (!closed && !task.source?.dateless)) list.push(dueButton(task, view));
   if (task.done) list.push(chip('date', 'done ', time(task.done, view.today)));
   if (!closed && task.start && task.start > view.today) list.push(chip('date', 'starts ', time(task.start, view.today)));
   if (task.priority) list.push(chip('priority', `${task.priority} priority`));
@@ -77,9 +78,10 @@ export const progress = task => task.progress?.total ? h('span', { className: 't
 export const at = source => source ? { line: String(source.line), endLine: String(source.endLine ?? source.line) } : {};
 export const sourceButton = task => task.source ? h('button', { type: 'button', className: 'td-goto', title: 'Show in source', 'aria-label': `Show “${task.title}” in source`, dataset: { ...at(task.source), goto: 'true' } }, '↦') : null;
 export const empty = text => h('p', { className: 'td-empty' }, text);
-export const nothing = view => view.tasks.length ? empty(view.show === 'done' ? 'Nothing is done yet.' : 'Nothing left to do.') : empty('No tasks yet. Type “- [ ] My first task” in the source.');
+const FIRST = { todotxt: 'My first task', org: '* TODO My first task', taskpaper: '- My first task', xit: '[ ] My first task' };
+export const nothing = view => view.tasks.length ? empty(view.show === 'done' ? 'Nothing is done yet.' : 'Nothing left to do.') : empty(`No tasks yet. Type “${FIRST[view.format] ?? '- [ ] My first task'}” in the source.`);
 // What to type to fill an empty view, in the list's own syntax.
-const SYNTAX = { due: { obsidian: '📅 2027-03-01', default: 'due:2027-03-01' }, after: { tasklines: '^a on one task and after:a on another', obsidian: '🆔 a on one task and ⛔ a on another', default: 'id:a on one task and after:a on another' }, needs: { default: 'needs:welding to a task' } };
+const SYNTAX = { due: { org: 'DEADLINE: <2027-03-01 Mon> under a headline', taskpaper: '@due(2027-03-01)', xit: '-> 2027-03-01', obsidian: '📅 2027-03-01', default: 'due:2027-03-01' }, after: { org: ':ID: a to one task’s properties and :BLOCKER: ids(a) to another’s', taskpaper: '@id(a) on one task and @after(a) on another', xit: '#id=a on one task and #after=a on another', tasklines: '^a on one task and after:a on another', obsidian: '🆔 a on one task and ⛔ a on another', default: 'id:a on one task and after:a on another' }, needs: { org: ':NEEDS: welding to a task’s properties', taskpaper: '@needs(welding) to a task', xit: '#needs=welding to a task', default: 'needs:welding to a task' } };
 export const hint = (view, text, field) => empty(`${text} Add ${SYNTAX[field][view.format] ?? SYNTAX[field].default}.`);
 // The text equivalent of a drawing.
 export function taskTable(tasks, view) {

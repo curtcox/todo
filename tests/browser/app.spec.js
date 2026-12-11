@@ -218,3 +218,13 @@ test('workload and graph say what they show in words', async ({ page }) => {
   await page.locator('.td-as-table summary').click();
   await expect(page.locator('.td-as-table')).toContainText('Buy the food');
 });
+test('the newer formats are highlighted and can be ticked', async ({ page }) => {
+  for (const [src, format, after] of [['* TODO One', 'org', /^\* DONE One\nCLOSED: \[/], ['P:\n\t- One', 'taskpaper', /^P:\n\t- One @done\(/], ['[ ] One', 'xit', /^\[x\] One$/]]) {
+    await page.goto('about:blank'); await open(page, { src }, 'tasks');
+    await expect(page.locator('#todo-view')).toHaveAttribute('data-format', format);
+    await expect.poll(() => page.locator('#source').evaluate(node => node.todoEditor.editor.session.getMode().$id)).toBe(`todo/${format}`);
+    await page.getByRole('checkbox', { name: 'Done: One' }).click();
+    await expect.poll(() => getSource(page)).toMatch(after);
+    await expect(page.getByRole('checkbox', { name: 'Done: One' })).toBeChecked();
+  }
+});

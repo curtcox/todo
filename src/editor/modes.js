@@ -30,6 +30,45 @@ export const RULES = {
       { defaultToken: 'text' },
     ],
   },
+  org: {
+    start: [
+      { token: 'comment', regex: '^\\s*#\\+BEGIN_.*$', caseInsensitive: true, next: 'block' },
+      { token: ['markup.heading', 'comment', 'markup.heading'], regex: String.raw`^(\*+\s+)((?:DONE|CANCELL?ED|KILL)\b)(.*)$` },
+      { token: ['markup.heading', 'keyword', 'markup.heading'], regex: String.raw`^(\*+\s+)([A-Z][A-Z_-]+\b)(.*)$` },
+      { token: 'markup.heading', regex: String.raw`^\*+\s.*$` },
+      { token: 'comment', regex: String.raw`^\s*#(?:\+|\s).*$` },
+      { token: 'constant.numeric', regex: String.raw`\b(?:CLOSED|DEADLINE|SCHEDULED):|[<[]\d{4}-\d\d-\d\d[^\]>]*[\]>]` },
+      { token: 'variable', regex: String.raw`^\s*:[A-Za-z_-]+:` },
+      { token: ['text', 'comment'], regex: String.raw`^(\s*(?:[-+]|\d+[.)])\s+)(\[[xX]\](?=\s))` },
+      { token: ['text', 'keyword'], regex: String.raw`^(\s*(?:[-+]|\d+[.)])\s+)(\[[ -]\](?=\s))` },
+      { token: 'markup.underline', regex: String.raw`\[\[[^\]\n]+\](?:\[[^\]\n]+\])?\]|https?:\/\/\S+` },
+      { defaultToken: 'text' },
+    ],
+    block: [{ token: 'comment', regex: '^\\s*#\\+END_.*$', caseInsensitive: true, next: 'start' }, { defaultToken: 'comment' }],
+  },
+  taskpaper: {
+    start: [
+      { token: 'comment', regex: String.raw`^\s*-\s.*\s@(?:done|cancell?ed)\b.*$` },
+      { token: 'markup.heading', regex: String.raw`^\s*(?!-\s)\S.*:(?=(?:\s+@\S+)*\s*$)` },
+      { token: 'markup.underline', regex: String.raw`https?:\/\/[^\s)]+` },
+      { token: 'constant.numeric', regex: String.raw`(?<=\s)@(?:due|start|defer|est|every|created)\([^)]*\)` },
+      { token: 'variable', regex: String.raw`(?<=\s)@(?:after|needs|gives|who|id)\([^)]*\)` },
+      { token: 'string', regex: String.raw`(?<=\s)@[\w.-]+(?:\([^)]*\))?` },
+      { token: 'keyword', regex: String.raw`^\s*-(?=\s)` },
+      { defaultToken: 'text' },
+    ],
+  },
+  xit: {
+    start: [
+      { token: 'comment', regex: String.raw`^\[[x~]\](?: .*)?$` },
+      { token: ['keyword', 'invalid'], regex: String.raw`^(\[[ @?]\])( +[.!]+(?=\s))` },
+      { token: 'keyword', regex: String.raw`^\[[ @?]\]` },
+      { token: 'constant.numeric', regex: String.raw`-> \d{4}[-/\dWQ]*` },
+      { token: 'string', regex: String.raw`#[\w-]+(?:=(?:"[^"\n]*"|'[^'\n]*'|[\w-]*))?` },
+      { token: 'markup.heading', regex: String.raw`^[^\s[].*$` },
+      { defaultToken: 'text' },
+    ],
+  },
 };
 // GitHub and Obsidian lists share Tasklines' highlighting.
 RULES.gfm = RULES.obsidian = RULES.tasklines;

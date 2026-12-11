@@ -6,5 +6,8 @@ const LOADERS = {
   gfm: async () => (await markdown()).gfm,
   obsidian: async () => (await markdown()).obsidian,
   todotxt: async () => (await import('./todotxt/parse.js')).todotxt,
+  org: async () => (await import('./org/parse.js')).org,
+  taskpaper: async () => (await import('./taskpaper/parse.js')).taskpaper,
+  xit: async () => (await import('./xit/parse.js')).xit,
 };
 export const loadParser = id => LOADERS[id]();

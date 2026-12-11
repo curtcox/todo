@@ -79,6 +79,75 @@ Frame the walls +workshop after:base,timber
 Run the cable +workshop id:cable after:base
 Install the saw +workshop after:cable
 `) },
+  { id: 'org-workshop', title: 'Garden workshop, in Org-mode', tags: ['org-mode', 'same plan'], useCases: ['view an Emacs Org file'], cover: 'covers/org-workshop.png',
+    description: 'The workshop plan as Org headlines, with deadlines, properties and checkboxes.',
+    document: doc(`#+TITLE: Garden workshop
+#+TODO: TODO STARTED | DONE CANCELLED
+
+* Build
+** DONE Choose the site
+CLOSED: [2027-02-20 Sat]
+:PROPERTIES:
+:ID: site
+:END:
+** TODO Lay the foundation
+DEADLINE: <2027-03-14 Sun>
+:PROPERTIES:
+:ID: base
+:BLOCKER: ids(site)
+:END:
+*** DONE Level the ground
+CLOSED: [2027-02-27 Sat]
+*** TODO Pour the slab
+[[https://curtcox.github.io/todo/images/slab.svg]]
+** STARTED Order the timber
+DEADLINE: <2027-03-01 Mon>
+:PROPERTIES:
+:ID: timber
+:END:
+** TODO Frame the walls
+:PROPERTIES:
+:BLOCKER: ids(base timber)
+:END:
+** TODO Run the cable
+:PROPERTIES:
+:ID: cable
+:BLOCKER: ids(base)
+:END:
+** TODO Install the saw
+:PROPERTIES:
+:BLOCKER: ids(cable)
+:END:
+`) },
+  { id: 'taskpaper-workshop', title: 'Garden workshop, in TaskPaper', tags: ['taskpaper', 'same plan'], useCases: ['view a TaskPaper file'], cover: 'covers/taskpaper-workshop.png',
+    description: 'The workshop plan in TaskPaper, with @tags for dates and dependencies.',
+    document: doc(`Garden workshop:
+\t- Choose the site @id(site) @done(2027-02-20)
+\t- Lay the foundation @id(base) @after(site) @due(2027-03-14)
+\t\t- Level the ground @done(2027-02-27)
+\t\t- Pour the slab @img(https://curtcox.github.io/todo/images/slab.svg)
+\t- Order the timber @id(timber) @due(2027-03-01)
+\t- Frame the walls @after(base,timber)
+\t- Run the cable @id(cable) @after(base)
+\t- Install the saw @after(cable)
+`) },
+  { id: 'xit-workshop', title: 'Garden workshop, in [x]it!', tags: ['[x]it!', 'same plan'], useCases: ['view an [x]it! file'], cover: 'covers/xit-workshop.png',
+    description: 'The workshop plan in [x]it!, with #tags for names and dependencies.',
+    document: doc(`Garden workshop
+[x] Choose the site #id=site #done=2027-02-20
+[ ] Lay the foundation -> 2027-W10 #id=base #after=site
+[x] Level the ground #p=base #done=2027-02-27
+[ ] Pour the slab #p=base
+    #img="https://curtcox.github.io/todo/images/slab.svg"
+[@] ! Order the timber -> 2027-03-01 #id=timber
+[ ] Frame the walls #after="base,timber"
+[ ] Run the cable #id=cable #after=base
+[ ] Install the saw #after=cable
+
+To decide
+[?] Paint it green or blue?
+[~] Build a second floor
+`) },
   { id: 'tasklines-launch', title: 'Launch schedule', tags: ['tasklines', 'gantt'], useCases: ['see a project on a timeline'], cover: 'covers/tasklines-launch.png',
     description: 'Start and due dates drawn as a Gantt chart, with arrows for what waits for what.',
     document: doc(`# Newsletter launch

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, named, messages } from './helpers.js';
 import { examples } from '../../src/examples.js';
+import { lastDay } from '../../src/formats/xit/parse.js';
 import { detect } from '../../src/formats/registry.js';
 
 const source = id => examples.find(item => item.id === id).document.src;
@@ -14,17 +15,18 @@ test('examples are detected as the format they are named for, and read cleanly',
   }
 });
 test('the same plan reads the same in every format', async () => {
-  const states = model => Object.fromEntries(model.tasks.map(task => [task.title, [task.state, task.dependsOn.map(dep => model.tasks.find(item => item.id === dep.id).title), task.due, model.tasks.find(item => item.id === task.parent)?.title ?? null]]));
-  const expected = states(await build(source('gfm-workshop')));
-  for (const format of ['obsidian', 'todotxt']) {
-    const actual = states(await build(source(`${format}-workshop`)));
-    if (format === 'obsidian') expected['Order the timber'][0] = 'active'; else { expected['Order the timber'][0] = 'ready'; actual['Lay the foundation'][0] = 'ready'; }
+  const states = model => Object.fromEntries(model.tasks.filter(task => task.title !== 'Paint it green or blue?' && task.state !== 'cancelled').map(task => [task.title, [task.state, task.dependsOn.map(dep => model.tasks.find(item => item.id === dep.id).title), task.due, model.tasks.find(item => item.id === task.parent)?.title ?? null]]));
+  for (const format of ['obsidian', 'todotxt', 'org', 'taskpaper', 'xit']) {
+    const expected = states(await build(source('gfm-workshop'))), model = await build(source(`${format}-workshop`)), actual = states(model);
+    if (['obsidian', 'org', 'xit'].includes(format)) expected['Order the timber'][0] = 'active';
+    if (format === 'todotxt') expected['Lay the foundation'][0] = 'blocked'; // p: makes a parent wait
     assert.deepEqual(actual, expected, format);
+    if (format !== 'obsidian') assert.equal(named(model, 'Pour the slab').images.length, 1, format);
   }
 });
 test('detection', () => {
   for (const [src, format] of [['', 'tasklines'], ['- [ ] a', 'gfm'], ['- [ ] a id:b after:c', 'gfm'], ['- [ ] a due:2027-01-01', 'tasklines'], ['- [/] a', 'tasklines'], ['- @ana\n- [ ] a', 'tasklines'],
-    ['- [ ] a 📅 2027-01-01', 'obsidian'], ['Call Mum', 'todotxt'], ['x 2027-01-01 a +b', 'todotxt'], ['# Notes\n\nhello', 'tasklines']]) assert.equal(detect(src), format, src);
+    ['- [ ] a 📅 2027-01-01', 'obsidian'], ['Call Mum', 'todotxt'], ['x 2027-01-01 a +b', 'todotxt'], ['# Notes\n\nhello', 'tasklines'], ['* TODO a', 'org'], ['* Todo list\n* milk', 'tasklines'], ['#+title: x', 'org'], ['Home:\n\t- a', 'taskpaper'], ['- a @done', 'taskpaper'], ['- @ana can:x', 'tasklines'], ['[ ] a', 'xit'], ['[x](http://e.org) b', 'todotxt'], ['T\n[@] a -> 2027', 'xit']]) assert.equal(detect(src), format, src);
 });
 test('GitHub checklists know only two boxes', async () => {
   const model = await build('- [ ] a\n- [X] b\n- [/] c', { format: 'gfm' });
@@ -48,4 +50,67 @@ test('todo.txt priorities, dates, tags and topydo parents', async () => {
 test('a task cannot be its own ancestor', async () => {
   const model = await build('A id:a p:b\nB id:b p:a', { format: 'todotxt' });
   assert.match(messages(model).join(), /part of itself/); assert.ok(named(model, 'A'));
+});
+
+test('Org: keywords, planning, properties, checkboxes and what is skipped', async () => {
+  const model = await build(`#+TITLE: T
+#+TODO: TODO(t) STARTED(s!) | DONE(d) CANCELLED
+* Work
+** STARTED [#A] Ship [1/2] [[https://e.org][notes]] :x:y:
+   SCHEDULED: <2027-03-01 Mon 10:00> DEADLINE: <2027-03-14 Sun +1w -3d>
+   :PROPERTIES:
+   :ORDERED: t
+   :ID: 4f-a b
+   :Effort: 1:30
+   :NEEDS: welding, Big tools
+   :END:
+   :LOGBOOK:
+   - [ ] not a task
+   :END:
+   A note.
+   #+begin_src
+   - [ ] nor this
+   #+end_src
+   - [ ] one
+     more of one
+   - [X] two
+     1. [-] part
+*** TODO First
+*** TODO Second
+** CANCELLED Gone
+** NEXT is only a title
+* COMMENT hidden
+** TODO hidden too
+* TODO
+`);
+  const ship = model.tasks[0];
+  assert.deepEqual([ship.title, ship.status, ship.priority, ship.tags, ship.start, ship.due, ship.recurrence, ship.estimate, ship.needs, ship.notes, ship.key],
+    ['Ship [notes](https://e.org)', 'active', 'A', ['x', 'y'], '2027-03-01', '2027-03-14', '+1w', 1.5, ['welding', 'big tools'], 'A note.', '4f-a b']);
+  assert.deepEqual(model.tasks.map(task => [task.title, task.status]).slice(1), [['one', 'open'], ['two', 'done'], ['part', 'active'], ['First', 'open'], ['Second', 'open'], ['Gone', 'cancelled'], ['', 'open']]);
+  assert.equal(named(model, 'one').notes, 'more of one'); assert.equal(named(model, 'part').parent, named(model, 'two').id);
+  assert.deepEqual(named(model, 'Second').dependsOn.map(dep => dep.id), [named(model, 'First').id]);
+  assert.deepEqual(model.sections.map(section => section.title), ['Work', 'NEXT is only a title']); assert.equal(model.title, 'T');
+});
+test('Org: planning counts only right after a headline, and odd blockers warn', async () => {
+  const model = await build('* TODO A\n\nDEADLINE: <2027-03-14 Sun>\n* TODO B\nDEADLINE: <2027-02-30 Tue>\n:PROPERTIES:\n:BLOCKER: previous-sibling\n:END:');
+  assert.equal(model.tasks[0].due, null); assert.equal(model.tasks[1].due, null);
+  assert.match(messages(model).join(), /not a real date.*Only the BLOCKER form/);
+});
+test('TaskPaper: projects, tags and notes', async () => {
+  const model = await build('Home:\n\t- Paint @due(2027-03-09 14:00) @done(2027-03-04) @x(y) the fence\n\t\tA note\n\t- Two @id(t) @priority(1) me@e.org\n\t\t- part\n\tSub: @after(t)\n\t\t- inner @done\n- loose @due(soon) @cancelled');
+  assert.deepEqual(model.sections.map(section => section.title), ['Home']);
+  const [paint, two, part, sub, inner, loose] = model.tasks;
+  assert.deepEqual([paint.title, paint.due, paint.done, paint.status, paint.tags, paint.notes], ['Paint the fence', '2027-03-09', '2027-03-04', 'done', ['@x(y)'], 'A note']);
+  assert.equal(two.title, 'Two me@e.org'); assert.equal(part.parent, two.id); assert.equal(inner.parent, sub.id); assert.equal(inner.status, 'done'); assert.equal(sub.state, 'blocked');
+  assert.equal(loose.status, 'cancelled'); assert.equal(loose.section, null); assert.equal(model.diagnostics.length, 1);
+});
+test('[x]it!: boxes, priorities, tags and continued lines', async () => {
+  const model = await build('Group\n[ ] ..!! Hey #There -> 2027-02-31 -> 2027/03 now #id=a\n    more #tail\n[@] .. go #after=a\n\n[?] q\n[~] n\n [ ] not an item\n[ ]!bad\n[x]');
+  assert.deepEqual(model.tasks.map(task => task.status), ['open', 'active', 'question', 'cancelled', 'done']);
+  const [hey, go, q] = model.tasks;
+  assert.deepEqual([hey.title, hey.priority, hey.due, hey.tags], ['Hey #There -> 2027-02-31 now more', '!!', '2027-03-31', ['there', 'tail']]);
+  assert.equal(go.priority, null); assert.equal(go.section, 0); assert.equal(q.section, null); assert.deepEqual(q.blockers, [{ kind: 'question' }]);
+});
+test('[x]it! periods end on their last day', () => {
+  for (const [text, date] of [['2027', '2027-12-31'], ['2028-02', '2028-02-29'], ['2027-Q1', '2027-03-31'], ['2027-W10', '2027-03-14'], ['2026-W53', '2027-01-03'], ['2027-W53', null], ['2027-W00', null], ['2027-13', null], ['2027-Q5', null], ['2027-02-30', null]]) assert.equal(lastDay(text), date, text);
 });

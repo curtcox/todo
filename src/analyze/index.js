@@ -6,7 +6,7 @@ import { findCycles } from './cycles.js';
 // what it is waiting for. Never changes what the source says.
 //
 // state: done | cancelled | blocked | later | active | ready
-// blockers: [{ kind: 'task' | 'capability' | 'gap' | 'parts', id?, capability?, until? }]
+// blockers: [{ kind: 'task' | 'capability' | 'gap' | 'parts' | 'question', id?, capability?, until? }]
 export function analyze(model, today, weekStart = 1) {
   const tasks = model.tasks.map(task => ({ ...task, children: [], blockers: [], overdue: false, progress: null, state: 'ready' }));
   const byId = new Map(tasks.map(task => [task.id, task])), diagnostics = [...model.diagnostics];
@@ -48,6 +48,7 @@ export function analyze(model, today, weekStart = 1) {
       if (!seen.has(key)) { seen.add(key); task.blockers.push(blocker); }
     }
     if (task.waitsForParts) for (const id of task.children) if (!isFinished(byId.get(id))) task.blockers.push({ kind: 'parts', id });
+    if (task.status === 'question') task.blockers.push({ kind: 'question' });
     const start = [task, ...above].map(item => item.start).filter(Boolean).sort().at(-1);
     task.state = task.blockers.length ? 'blocked' : task.status === 'active' ? 'active' : start && start > today ? 'later' : 'ready';
     task.overdue = Boolean(task.due && task.due < today);

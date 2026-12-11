@@ -8,7 +8,7 @@ It is built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 and follows its [PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
 
-Status: **phases 1–7 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
+Status: **phases 1–8 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
 
 ## 1. Goals
 
@@ -279,7 +279,7 @@ Firefox, WebKit) passing.
 | 5 | **Dates.** *(Done.)* Agenda, Calendar, Progress | Every wave 1 example renders in each |
 | 6 | **Dependencies.** *(Done.)* Graph and Gantt | Cycles, long chains and 200 tasks stay legible and under the worker deadline |
 | 7 | **People.** *(Done.)* Capabilities and Workload, with warnings | Each §3 warning has a test and an example |
-| 8 | **Wave 2 formats.** Org, TaskPaper, [x]it! | As phase 4 |
+| 8 | **Wave 2 formats.** *(Done.)* Org, TaskPaper, [x]it! | As phase 4 |
 | 9 | **Convert, VTODO, Mermaid.** Serializers for all formats, loss reports, standalone HTML and print | Every example converts and parses back to the same model, minus reported losses |
 | 10 | **Optional AI, polish.** Ask panel, accessibility pass, final gallery covers | Reviewed on phone and desktop |
 
