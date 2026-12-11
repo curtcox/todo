@@ -1,26 +1,49 @@
 {
   "dependencies": {
-    "src/app.js": "09ac4ed8719249fa5d5b61e1cec5d2df3f78c914df444092ecdce60ac283b27b",
-    "src/style.css": "5a8e68c80030f841c66a40c1e625320494982a1a526a6cd9b8a83b47c3637c87",
+    "src/analyze/cycles.js": "0d53ff82a70e64247d0ed687d49ab84e066b941ab19424ce426de4e2db323738",
+    "src/analyze/index.js": "ac65672711532fdd750988b50849563a9d54f418044d8ca333c08bdf86e97629",
+    "src/app-config.js": "81ec79ee48e8969002fe9c26f479ca254b80e40569dba717e3fd522a371c5a74",
+    "src/app.js": "d01c7caaf57aab3324a196d6cc5c46cfe28a7a5d4863b745e5a2aa8a6e16d5c9",
     "src/config.js": "27bffb98da01d2a72a1dcff92d3924b3062192668597fa6b3f235512945bb9aa",
-    "src/examples.js": "2ad72fb9cae3c86efc2159c94ee088da24d657c3b99d52bc2580706cb9bafd8c",
-    "src/document.js": "7c25b80fc9030ed1b49fb6af6dd32b3aca87db15b621f7c8f5fdcc856b760e17",
-    "src/formats/registry.js": "c182e897c4d9bca2803c97b84029a9446f1b970bcbd61a3d18f763b3bbe06db1",
-    "src/render.js": "133954da86c71d383309daa20d7090452b5975fce32f231598f6e1144822f39b"
+    "src/document.js": "3ce0dd291e2fde4713d9ec9cf3dc9e8ded49ce0d932e9e88caea6ef583f02e41",
+    "src/editor/index.js": "b0b572d9cbae8d57e957844ff7aaca5ff4ad3b9a9016a52c472a7bc10e7cb9d4",
+    "src/editor/modes.js": "83a63817957ec9fa709e28c53872e5360f6e685a54dcbbc6f0a57454605c9210",
+    "src/examples.js": "2de1c29c75d27d6e096470d16ee0491e8e7e6ceef00a73f1ac0e7da12020eb6f",
+    "src/formats/fields.js": "645b13c53c0663659cd76c65b648c51b351cee0a5f02b78aa5ea242470944501",
+    "src/formats/markdown/flavors.js": "de17b0dcfe5b292140bbb356ca3b37bb3e6ddee32fb7023565283de17e54ed87",
+    "src/formats/markdown/parse.js": "39ad8bdf89697f5ae96126b5da9893943d14b5b0d4aa983cb9c3e64cf1de86d4",
+    "src/formats/markdown/scan.js": "1b655d6897ce87e39113c14be16ce077d371209b225d2bf7b09bb6de5671600f",
+    "src/formats/parsers.js": "c8c9e213f5f8411c4b9af50ccc88db83e09a84fd064cef1cc4e38bdd146ce03b",
+    "src/formats/registry.js": "d541edbd0602184a4293ad15c5c62f0ba0bbcf72bab4a3f944435ac8d661893d",
+    "src/gallery.js": "566680d662e4d36b270de1a1bf4f0e9e474a50ce3cebe4f44054a26cf2187195",
+    "src/model/dates.js": "4ec285b0040aa061932ce367aa2da14e8200e00733fc0e3951adece7890a70e0",
+    "src/model/images.js": "beef32387ddfa39d497e5115dbc462fad284fffaa0213b43a904892b9c647873",
+    "src/model/task.js": "1fab63e6d08c0655745221151d668855ae5a13fa52ee55fb540ba64b019d65f1",
+    "src/pipeline.js": "2e232bfac758f70924a38119506c1a0e9838436958c2967b20103e9907bef0a2",
+    "src/render/board.js": "575a871159d36489fcc22fcc1726d8df52486834475a6093c19454df02d1fbc8",
+    "src/render/dom.js": "fc986e264899fca5388e84b4e0bb909040ac278b4ceffcf603e472c58432c4d4",
+    "src/render/outline.js": "1083018795d9ad9ed8a31e05da82e9e716d5414e026fe395998053c23d21a8a9",
+    "src/render/shared.js": "09650bdba19a65dbeb7f8eb4e7c33696dfaac6def6fcb35ffcab1df102da4b92",
+    "src/render/view.js": "092409e97027cba7d8237d41c60f1fe7ca4fad24ab961cc74271894606b0723d",
+    "src/style.css": "1a5626f985b07be638762e7f35b43daaad8ddc541f1d6f83e8dbbf7e3b11e746",
+    "src/worker-client.js": "ceee58bde1a3b38a00cdc6583255e966460d25cd7edc5477ff4946b40b77c5da",
+    "src/workers/todo.worker.js": "14cda3302216abcce8f34763b37ee82823a5985af5816c570a16cc6907819544",
+    "images/saw.svg": "fa75fd54b01ffe2c6d837e2288fec818c3429bf6276f8f418dec97a61c507c1d",
+    "images/slab.svg": "ece8af3fc2575dd92d3e9a6cf8428bb1006e122a7896719d33a302ed00fb9f39"
   },
-  "renderer": "48068a22b87b060e56248664ed26a71e2e83036780eba86156c6e36b76da85f2",
+  "renderer": "c685061001789cdf418fe09540d9a6bb7891f81dadd3c487e1f831ca60145fe2",
   "examples": {
     "tasklines-workshop": {
-      "document": "14954b4e1ccb6cacbdc5d12ec43dcd64d195518a41aa6998418f71b38caf2b39",
-      "cover": "d215928b496f20a65d5f580a67aa6ba0d1fbf9e7c424d143a6d1d3409a887a41"
+      "document": "9848e78aae534914fa758a0e0a60c89f4b9f5ec726a697f0dc9ce87405683184",
+      "cover": "d3eb02e6c170cfc7d4ceab29c1b8e8a12de4ec0bfc88e22ce1f7315df3af49c6"
     },
     "tasklines-basic": {
       "document": "a5cde5114607100ba0d8c301cc6ddd27b1ea18d7e21cb2f8aa322ffe003086b5",
-      "cover": "68168284d4c9b54daf43eab4b8a950a06a01e9348c36a16563d97be8426b8158"
+      "cover": "3e8d627cf3a7cd942a4ff4bd7c3127207984e4faa9526c88b699d96b729927b1"
     },
     "tasklines-learning": {
       "document": "adcf56edce3b9d4741795780e5809207051c8fc5c329728ff7e6397008183d7c",
-      "cover": "a2d6e5728325364f5b14db158c95e79ad26e51793068bd523481d52da454f1d7"
+      "cover": "79329eb0c16a007de309b81c1ed5ada9ee77a2c488958eec3dd4ef14264aafe3"
     }
   }
 }

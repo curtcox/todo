@@ -1,4 +1,6 @@
 // Gallery catalog. Examples pin `today` so renders and covers stay deterministic.
+// Pictures are served with the app, at its own address.
+const picture = (alt, file) => `![${alt}](https://curtcox.github.io/todo/images/${file})`;
 const doc = src => ({ src, todo: { format: 'auto', layout: 'outline', show: 'all', today: '2027-03-05', weekStart: 1 } });
 export const examples = [
   { id: 'tasklines-workshop', title: 'Garden workshop', tags: ['tasklines', 'dependencies', 'people'], useCases: ['plan a building project', 'see who can do what, and when'], cover: 'covers/tasklines-workshop.png',
@@ -13,11 +15,11 @@ export const examples = [
 - [x] Choose the site ^site done:2027-02-20
 - [ ] Lay the foundation ^base after:site needs:digging who:ben est:6h due:2027-03-14
   - [x] Level the ground done:2027-02-27
-  - [ ] Pour the slab est:3h
+  - [ ] Pour the slab est:3h ${picture('Slab plan', 'slab.svg')}
 - [/] Order the timber ^timber due:2027-03-01
 - [ ] Frame the walls after:base,timber needs:carpentry who:ana est:10h
 - [ ] Run the cable after:base needs:wiring gives:power who:ana est:4h
-- [ ] Install the saw needs:power
+- [ ] Install the saw needs:power ${picture('Table saw', 'saw.svg')}
 `) },
   { id: 'tasklines-basic', title: 'A plain checklist', tags: ['tasklines', 'basic'], useCases: ['keep a simple checklist', 'share a packing list'], cover: 'covers/tasklines-basic.png',
     description: 'An ordinary Markdown checklist is already a todo list.',

@@ -18,10 +18,7 @@ at its default), or a document with these settings under `todo`:
 | Setting | Values | Meaning |
 | --- | --- | --- |
 | `format` | `auto`, `tasklines` | The list's format; `auto` detects it |
-| `layout` | `outline` | How it is drawn |
+| `layout` | `outline`, `board` | How it is drawn |
 | `show` | `all`, `todo`, `done` | Which tasks are shown |
 | `today` | `YYYY-MM-DD` or `null` | The date to treat as today; `null` is the real one |
 | `weekStart` | `1` (Monday), `0` (Sunday) | First day of the week |
-
-`layout`, `show`, `today` and `weekStart` are stored now and take effect as the
-views that use them arrive.

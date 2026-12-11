@@ -9,6 +9,12 @@ and `vendor/fragment-kit-v0.8.1/docs/contracts.md`.
 - `src/document.js` is the document schema: `{ src, todo: { format, layout, show, today, weekStart } }`.
   Unknown settings are rejected, never dropped.
 - `src/formats/registry.js` owns format metadata and detection.
+- `src/pipeline.js` turns a document into a plain-data model: a parser
+  (`src/formats/parsers.js`), then `src/model/task.js`, then `src/analyze/`. It runs in
+  `src/workers/todo.worker.js` through `src/worker-client.js`. All of it is DOM-free.
+- `src/formats/fields.js` reads the `key:value` fields every format shares.
+- `src/render/` draws models, one file per view. Build DOM only with `h()` from `dom.js`.
+  A new view is added to `view.js`, `LAYOUTS` in `document.js`, and the menu in `index.html`.
 - `src/editor/` is Ace in strict-CSP mode (its CSS is linked from `index.html`), or a
   textarea if Ace fails. Its API is `todoEditor` on `#source`; browser tests use
   `tests/browser/editor.js`. Each format needs a mode in `modes.js`.

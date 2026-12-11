@@ -8,3 +8,4 @@ export const FORMAT_IDS = Object.freeze(['auto', ...FORMATS.map(format => format
 export const detect = () => 'tasklines';
 export const resolveFormat = (format, src) => format === 'auto' ? detect(src) : format;
 export const formatOf = (format, src) => FORMATS.find(item => item.id === resolveFormat(format, src));
+export const formatLabel = id => FORMATS.find(format => format.id === id)?.label ?? id;

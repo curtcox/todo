@@ -5,10 +5,9 @@ editor; the whole list travels in its link. Built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 v0.8.1.
 
-Status: **phase 1 of [the plan](PLAN.md)**. Editing, sharing, QR codes, drafts,
-the document library, HashBin loading, offline use and the gallery work. Lists
-are shown as plain text; reading them as tasks comes next. Saving to HashBin
-needs a client ID (`hashbinClientId` in `app-config.json`).
+**Live: <https://curtcox.github.io/todo/>**. [Examples](https://curtcox.github.io/todo/gallery.html).
+Work in progress; see [the plan](PLAN.md). Saving to HashBin needs a client ID
+(`hashbinClientId` in `app-config.json`).
 
 - [Tasklines](docs/formats/tasklines.md): the native format
 - [Links](docs/url-format.md): what a link contains

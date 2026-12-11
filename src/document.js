@@ -1,15 +1,11 @@
 import { FORMAT_IDS } from './formats/registry.js';
+import { isDate } from './model/dates.js';
 // The todo document: text source plus app-owned presentation choices. Envelope
 // `format` is kit metadata, so the list's own format lives in `todo.format`.
-export const LAYOUTS = Object.freeze(['outline']);
+export const LAYOUTS = Object.freeze(['outline', 'board']);
 export const SHOW = Object.freeze(['all', 'todo', 'done']);
 export const DEFAULTS = Object.freeze({ format: 'auto', layout: 'outline', show: 'all', today: null, weekStart: 1 });
 
-export function isDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
 const choice = (values, name) => value => { if (!values.includes(value)) throw new Error(`Unknown todo ${name}: ${String(value)}.`); };
 const SETTINGS = {
   format: choice(FORMAT_IDS, 'format'),

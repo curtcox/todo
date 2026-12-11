@@ -8,7 +8,7 @@ It is built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 and follows its [PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
 
-Status: **phase 1 built** (not yet deployed). Owner decisions and open questions are in §11.
+Status: **phases 1–2 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
 
 ## 1. Goals
 
@@ -272,8 +272,8 @@ Firefox, WebKit) passing.
 
 | # | Phase | Done when |
 | --- | --- | --- |
-| 1 | **Scaffold.** *(Built; deployment pending.)* Kit shell, all §8 features except AI, CI and Pages deployment; MIT license; `AGENTS.md`; Tasklines syntax settled | A plain-text document opens, shares, saves and works offline on the live site |
-| 2 | **First slice.** Task model, Tasklines parser, state analysis, Outline and Board, images | The §5 example renders correctly, with its images and blocked states |
+| 1 | **Scaffold.** *(Done.)* Kit shell, all §8 features except AI, CI and Pages deployment; MIT license; `AGENTS.md`; Tasklines syntax settled | A plain-text document opens, shares, saves and works offline on the live site |
+| 2 | **First slice.** *(Done.)* Task model, Tasklines parser, state analysis, Outline and Board, images | The §5 example renders correctly, with its images and blocked states |
 | 3 | **Quick edits.** Check off and change due dates | Edits undo in one step, and unsafe ones are refused |
 | 4 | **Wave 1 formats.** GFM, Obsidian, todo.txt, each with edits, guide, examples, Ace mode | The same plan in all four formats gives the same model, for the fields each supports |
 | 5 | **Dates.** Agenda, Calendar, Progress | Every wave 1 example renders in each |
@@ -344,4 +344,3 @@ Needed from the owner, for phase 1:
 1. **A HashBin client ID**, for saving. Register at
    <https://hashbin.org/developers> with return URL
    `https://curtcox.github.io/todo/`. Loading saved lists works without one.
-2. **GitHub Pages enabled** for this repository, deploying from GitHub Actions.

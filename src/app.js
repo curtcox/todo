@@ -4,17 +4,20 @@ import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderSchedul
 import { config, type, urlState, VIEWS } from './config.js';
 import { examples } from './examples.js';
 import { formatOf } from './formats/registry.js';
-import { renderView } from './render.js';
+import { renderView } from './render/view.js';
+import { createTodoWorker } from './worker-client.js';
+import { localToday } from './model/dates.js';
 import { createEditor } from './editor/index.js';
 
 const diagnostics = createDiagnosticsCollector();
 let tabs, feedback;
 
 const source = createEditor(document.getElementById('source'), { onInput: () => changed() });
+const layout = document.getElementById('layout'), show = document.getElementById('show');
 const view = document.getElementById('todo-view'), status = document.getElementById('app-status');
 const workspace = document.getElementById('workspace');
 let current = type.normalize(examples[0].document);
-const snapshot = () => type.normalize({ src: source.value, todo: current.todo });
+const snapshot = () => type.normalize({ src: source.value, todo: { ...current.todo, layout: layout.value, show: show.value } });
 const fingerprint = () => JSON.stringify(snapshot());
 let savedQR = null, pendingQrSave = false;
 
@@ -37,9 +40,10 @@ for (const [label, id, save] of [
   shell.drawer.body.append(button);
 }
 const drafts = new LocalDrafts({ storage: createStorage({ prefix: config.storagePrefix }), key: 'document' });
+const worker = createTodoWorker();
 const scheduler = new RenderScheduler({ delay: 120,
-  render: doc => ({ src: doc.src, format: formatOf(doc.todo.format, doc.src).id }),
-  onResult: model => { source.setFormat(model.format); renderView(model, view); },
+  render: (doc, { signal }) => worker.run('build', { doc, today: localToday() }, signal),
+  onResult: model => { source.setFormat(model.format); source.setDiagnostics(model.diagnostics); renderView(model, view); },
   onStatus: (state, detail) => {
     view.setAttribute('aria-busy', String(state === 'waiting' || state === 'rendering'));
     if (state === 'error') view.replaceChildren(element('p', detail?.message ?? String(detail), { className: 'td-error', role: 'alert' }));
@@ -47,7 +51,7 @@ const scheduler = new RenderScheduler({ delay: 120,
 let loadRevision = 0, lastNavigationEvent = location.href;
 function apply(doc, cid) {
   current = type.normalize(doc);
-  source.setValue(current.src);
+  source.setValue(current.src); layout.value = current.todo.layout; show.value = current.todo.show;
   scheduler.schedule(current, {}, true); drafts.opened();
   if (cid) {
     const href = urlState.link(location.href, cid);
@@ -81,6 +85,18 @@ function changed() {
   scheduler.schedule(current); urlState.write(current, { view: currentView() });
   const saved = drafts.attempt(current, true); shell.draftStatus.textContent = saved ? 'Draft saved on this device' : 'Draft could not be saved';
 }
+layout.addEventListener('change', changed); show.addEventListener('change', changed);
+
+// Clicking a task (but not a control in it) or a problem selects its source
+// lines. Only an explicit button leaves the Tasks view when the source is hidden.
+view.addEventListener('click', event => {
+  const target = event.target.closest('[data-line]');
+  if (!target || event.target.closest('a, input, select, label, summary') || getSelection()?.toString()) return;
+  const selected = tabs?.getView(), visible = selected === 'split' || selected === 0;
+  if (!visible) { if (!target.dataset.goto) return; tabs.select(0); }
+  source.selectLines(Number(target.dataset.line), Number(target.dataset.endLine));
+});
+
 // The `view` query flag names the panel that fills the workspace: split, source
 // or tasks. It is presentation, so it travels in the URL but not the document.
 const panelViews = ['source', 'tasks'];

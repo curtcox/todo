@@ -5,6 +5,7 @@
     "gallery.html",
     "src",
     "covers",
+    "images",
     "icon.svg",
     "manifest.webmanifest",
     "service-worker.js",

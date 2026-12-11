@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build, named, messages } from './helpers.js';
+import { examples } from '../../src/examples.js';
+
+test('the workshop example: states, roll-up and capability blocking', async () => {
+  const model = await build(examples.find(item => item.id === 'tasklines-workshop').document.src);
+  assert.equal(model.title, 'Garden workshop');
+  assert.deepEqual(messages(model), []);
+  const state = title => named(model, title).state;
+  assert.equal(state('Choose the site'), 'done');
+  assert.equal(state('Lay the foundation'), 'ready');
+  assert.deepEqual(named(model, 'Lay the foundation').progress, { done: 1, total: 2 });
+  assert.equal(state('Order the timber'), 'active'); assert.equal(named(model, 'Order the timber').overdue, true);
+  assert.equal(state('Frame the walls'), 'blocked');
+  const saw = named(model, 'Install the saw');
+  assert.deepEqual(saw.blockers, [{ kind: 'capability', id: named(model, 'Run the cable').id, capability: 'power' }]);
+  assert.deepEqual(model.people.map(person => [person.key, person.can, person.free.length]), [['ana', ['carpentry', 'wiring'], 6], ['ben', ['digging'], 2]]);
+});
+test('every field is read', async () => {
+  const model = await build('- [ ] Do it ^a-1 after:b+2d,c start:2027-01-02 due:2027-01-03 created:2027-01-01 needs:"Tile Cutting",x gives:y who:@ana,ben est:30m every:2w !high #garden ![Pic ture](https://e.org/a.png)\n- [x] b ^b done:2027-01-01\n- [ ] c ^c');
+  const task = named(model, 'Do it');
+  const { key, start, due, created, needs, gives, assignees, estimate, recurrence, priority, tags, images, dependsOn } = task;
+  assert.deepEqual({ key, start, due, created, needs, gives, assignees, estimate, recurrence, priority, tags, images, dependsOn }, {
+    key: 'a-1', start: '2027-01-02', due: '2027-01-03', created: '2027-01-01', needs: ['tile cutting', 'x'], gives: ['y'], assignees: ['ana', 'ben'],
+    estimate: 0.5, recurrence: '2w', priority: 'high', tags: ['garden'], images: [{ url: 'https://e.org/a.png', alt: 'Pic ture' }],
+    dependsOn: [{ id: 't1', type: 'FS', lag: 2 }, { id: 't2', type: 'FS', lag: 0 }] });
+});
+test('fields count only at the end; escapes and unknown words stay text', async () => {
+  const model = await build('- [ ] Review the due:diligence report due:2027-03-14\n- [ ] Read due\\:diligence\n- [ ] Paint color:red\n- [ ] Meet at 3:00');
+  assert.deepEqual(model.tasks.map(task => task.title), ['Review the due:diligence report', 'Read due:diligence', 'Paint color:red', 'Meet at 3:00']);
+  assert.equal(model.tasks[0].due, '2027-03-14'); assert.deepEqual(messages(model), []);
+});
+test('bad values stay in the title and warn', async () => {
+  const model = await build('- [ ] A due:tomorrow\n- [ ] B due:2027-02-30\n- [ ] C ![x](http://e.org/x.png)\n- [ ] D est:soon');
+  assert.equal(model.tasks[0].title, 'A due:tomorrow'); assert.equal(model.tasks[0].due, null);
+  assert.equal(model.diagnostics.length, 4); assert.ok(model.diagnostics.every(item => item.severity === 'warning'));
+});
+test('nesting, sections, notes, continuation fields and skipped code', async () => {
+  const model = await build('---\nx: 1\n---\n# T\n\nintro\n\n## S\n1. [ ] Top\n   ^top due:2027-04-01\n   a note\n   - plain bullet\n     - [ ] Inner\n\t- [X] Tabbed\n```\n- [ ] not a task\n```\n- [-] Gone\n- [?] Not a box');
+  assert.deepEqual(model.tasks.map(task => [task.title, task.parent, task.status]), [['Top', null, 'open'], ['Inner', 't0', 'open'], ['Tabbed', 't0', 'done'], ['Gone', null, 'cancelled']]);
+  assert.equal(model.tasks[0].key, 'top'); assert.equal(model.tasks[0].due, '2027-04-01');
+  assert.equal(model.tasks[0].notes, 'a note\n• plain bullet'); assert.equal(model.sections[0].title, 'S'); assert.equal(model.tasks[0].section, 0);
+});
+test('duplicate and missing names are reported', async () => {
+  const model = await build('- @ana\n- @ana\n- [ ] A ^x\n- [ ] B ^x after:nope who:zed');
+  assert.deepEqual(messages(model), ['error 2: “@ana” is declared twice.', 'error 4: The name “x” is already used on line 3.', 'warning 4: No task is named “nope”.', 'info 4: “@zed” is not declared as a person.']);
+});
+test('availability is read', async () => {
+  const { people: [person] } = await build('- @saw The big saw free:Sat-Mon/09:00-12:30,Wed away:2027-03-20..2027-03-28,2027-04-05 can:ripping');
+  assert.equal(person.title, 'The big saw');
+  assert.deepEqual(person.free.map(item => [item.day, item.hours]), [[5, 3.5], [6, 3.5], [0, 3.5], [2, 8]]);
+  assert.deepEqual(person.away, [{ from: '2027-03-20', to: '2027-03-28' }, { from: '2027-04-05', to: '2027-04-05' }]);
+});
+test('source offsets point at the text', async () => {
+  const src = '# T\r\n- [ ] Über 🪚 due:2027-03-14 #x\r\n';
+  const { source } = (await build(src)).tasks[0];
+  assert.equal(src[source.box], ' '); assert.equal(src.slice(source.fields.due.from, source.fields.due.to), 'due:2027-03-14'); assert.equal(src.slice(source.end), '\r\n');
+});

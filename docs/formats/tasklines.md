@@ -4,9 +4,6 @@ Tasklines is Todo's own format: a Markdown checklist with short fields at the
 end of each line. Any Markdown checklist is already a Tasklines document, and a
 Tasklines document still reads well on GitHub or in Obsidian.
 
-> **Status:** this is the settled syntax. The editor highlights it now; reading
-> it as tasks arrives in phase 2.
-
 ```markdown
 # Garden workshop
 
@@ -33,8 +30,7 @@ Tasklines document still reads well on GitHub or in Obsidian.
 | Indented text under a task | Notes on that task. |
 | Anything else | Ordinary Markdown. It is kept, and is not a task. |
 
-Nesting follows Markdown's own list rules, and a nested task is **part of** the
-task above it. Text inside fenced code blocks is never read as tasks.
+A task indented two or more spaces under another is **part of** it. Text inside fenced code blocks is never read as tasks.
 
 ## Status
 
@@ -91,7 +87,7 @@ is a field:
 ```
 
 To keep a trailing word as text, put a backslash before its colon or first
-symbol: `due\:diligence`, `\#1`, `\^top`.
+symbol: `due\:diligence`, `\#1`, `\^top`. Images may appear anywhere in the title.
 
 **Bad values warn and change nothing.** `due:tomorrow` stays in the title and
 is reported as a problem. Unknown words such as `color:red` are just text.
@@ -120,4 +116,5 @@ same as always free.
 
 **Dependencies include parts.** A task is finished when its own box is ticked.
 Waiting on a task means waiting on that box, whatever its parts say; a ticked
-task with open parts is reported. A task cannot wait on its own parent.
+task with open parts is reported. A cancelled task holds nothing up, and parts
+cannot start until everything their parent waits for is done. A task cannot wait on its own parent.

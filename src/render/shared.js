@@ -1,0 +1,78 @@
+import { h, image } from './dom.js';
+import { toDay } from '../model/dates.js';
+// Pieces every view shares. `view` wraps a model with lookups.
+export const STATES = Object.freeze({ ready: 'Ready', active: 'In progress', blocked: 'Blocked', later: 'Not yet', done: 'Done', cancelled: 'Cancelled' });
+export const isClosed = task => task.state === 'done' || task.state === 'cancelled';
+
+export function viewOf(model) {
+  const byId = new Map(model.tasks.map(task => [task.id, task]));
+  const wanted = task => model.show === 'all' || (model.show === 'done' ? task.state === 'done' : !isClosed(task));
+  return { ...model, byId, wanted, matching: model.tasks.filter(wanted),
+    path: task => { const names = []; for (let at = byId.get(task.parent); at; at = byId.get(at.parent)) names.unshift(at.title); return names; } };
+}
+// A title's links, code and bold text; everything else is plain text.
+export function inline(text) {
+  const parts = [];
+  let at = 0;
+  for (const match of text.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)])|`([^`]+)`|\*\*([^*]+)\*\*/g)) {
+    parts.push(text.slice(at, match.index));
+    const [whole, label, url, bare, code, bold] = match;
+    parts.push(url || bare ? h('a', { href: url ?? bare }, label ?? bare) : code ? h('code', {}, code) : h('strong', {}, bold));
+    at = match.index + whole.length;
+  }
+  return [...parts, text.slice(at)].filter(part => part !== '');
+}
+export function dayLabel(date, today) {
+  const away = toDay(date) - toDay(today);
+  if (away === 0) return 'today';
+  if (away === 1) return 'tomorrow';
+  if (away === -1) return 'yesterday';
+  const options = { month: 'short', day: 'numeric', timeZone: 'UTC', ...(away > -7 && away < 7 ? { weekday: 'short' } : {}), ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) };
+  return new Intl.DateTimeFormat(undefined, options).format(new Date(`${date}T00:00:00Z`));
+}
+export const hoursLabel = hours => hours < 1 ? `${Math.round(hours * 60)} min` : `${Math.round(hours * 10) / 10} h`;
+const time = (date, today) => h('time', { datetime: date, title: date }, dayLabel(date, today));
+
+export const pictures = item => item.images.length ? h('span', { className: 'td-pictures' }, item.images.map(picture =>
+  h('a', { href: picture.url, 'aria-label': `Open picture${picture.alt ? `: ${picture.alt}` : ''}` }, image(picture, 'td-picture')))) : null;
+
+// The tick box. Cancelled tasks have none to tick.
+export function tick(task) {
+  const box = h('input', { type: 'checkbox', className: 'td-tick', 'aria-label': `Done: ${task.title}`, dataset: { tick: task.id } });
+  box.checked = task.status === 'done'; box.indeterminate = task.status === 'active'; box.disabled = true;
+  return box;
+}
+export function blockerText(blocker, view) {
+  const other = blocker.id && view.byId.get(blocker.id), name = other && `“${other.title}”`;
+  switch (blocker.kind) {
+    case 'task': return blocker.until ? `${dayLabel(blocker.until, view.today)} (after ${name})` : name;
+    case 'capability': return `${name}, which gives ${blocker.capability}`;
+    case 'parts': return `its part ${name}`;
+    default: return `someone or something that gives ${blocker.capability}`;
+  }
+}
+const chip = (kind, ...content) => h('span', { className: `td-chip is-${kind}` }, content);
+export function chips(task, view, { state = true } = {}) {
+  const closed = isClosed(task), list = [];
+  if (state && task.state !== 'ready' && task.state !== 'done') list.push(chip(task.state, STATES[task.state]));
+  if (task.overdue) list.push(chip('overdue', 'Overdue'));
+  if (task.due) list.push(chip('due', 'due ', time(task.due, view.today)));
+  if (task.done) list.push(chip('date', 'done ', time(task.done, view.today)));
+  if (!closed && task.start && task.start > view.today) list.push(chip('date', 'starts ', time(task.start, view.today)));
+  if (task.priority) list.push(chip('priority', `${task.priority} priority`));
+  if (task.recurrence) list.push(chip('date', `repeats: ${task.recurrence}`));
+  if (task.estimate !== null && !closed) list.push(chip('date', hoursLabel(task.estimate)));
+  for (const name of task.assignees) list.push(chip('who', `@${name}`));
+  for (const name of task.needs) if (!closed) list.push(chip('needs', `needs ${name}`));
+  for (const name of task.gives) list.push(chip('gives', `gives ${name}`));
+  for (const name of task.tags) list.push(chip('tag', `#${name}`));
+  return list.length ? h('span', { className: 'td-chips' }, list) : null;
+}
+export const waiting = (task, view) => task.blockers.length ? h('p', { className: 'td-waiting' }, 'Waiting for ', task.blockers.map(item => blockerText(item, view)).join('; ')) : null;
+export const progress = task => task.progress?.total ? h('span', { className: 'td-progress' },
+  h('progress', { value: task.progress.done, max: task.progress.total, 'aria-label': `Progress of ${task.title}` }), ` ${task.progress.done}/${task.progress.total}`) : null;
+// Marks an element as belonging to source lines; clicking it goes there.
+export const at = source => source ? { line: String(source.line), endLine: String(source.endLine ?? source.line) } : {};
+export const sourceButton = task => task.source ? h('button', { type: 'button', className: 'td-goto', title: 'Show in source', 'aria-label': `Show “${task.title}” in source`, dataset: { ...at(task.source), goto: 'true' } }, '↦') : null;
+export const empty = text => h('p', { className: 'td-empty' }, text);
+export const nothing = view => view.tasks.length ? empty(view.show === 'done' ? 'Nothing is done yet.' : 'Nothing left to do.') : empty('No tasks yet. Type “- [ ] My first task” in the source.');

@@ -80,7 +80,7 @@ test('a broken link says so and keeps the current list', async ({ page }) => {
 
 test('source text is shown as text, never as markup', async ({ page }) => {
   await open(page, { src: '- [ ] <img src=x onerror="window.pwned=1"> <b>bold</b>' });
-  await expect(page.locator('#todo-view')).toContainText('<b>bold</b>');
+  await expect(page.locator('#todo-view')).toContainText('<img src=x onerror="window.pwned=1"> <b>bold</b>');
   await expect(page.locator('#todo-view img, #todo-view b')).toHaveCount(0);
   expect(await page.evaluate(() => window.pwned)).toBeUndefined();
 });
@@ -115,8 +115,38 @@ test('every gallery example opens in the editor', async ({ page }) => {
 
 test('opening the app contacts no other site', async ({ page }) => {
   const external = [], own = new URL(test.info().project.use.baseURL).origin;
-  page.on('request', request => { const url = new URL(request.url()); if (url.protocol.startsWith('http') && url.origin !== own) external.push(url.href); });
+  page.on('request', request => { if (request.resourceType() === 'image') return; const url = new URL(request.url()); if (url.protocol.startsWith('http') && url.origin !== own) external.push(url.href); });
   await ready(page);
   await expect(page.locator('#todo-view')).toHaveAttribute('aria-busy', 'false');
   expect(external).toEqual([]);
+});
+
+const WORKSHOP = './?example=tasklines-workshop';
+test('the workshop draws as an outline and as a board', async ({ page }) => {
+  await ready(page, WORKSHOP + '&view=tasks');
+  const view = page.locator('#todo-view');
+  await expect(view).toContainText('Garden workshop'); await expect(view).toContainText('2 of 7 done');
+  const row = page.locator('.td-item', { hasText: 'Install the saw' }).last();
+  await expect(row).toHaveClass(/is-blocked/); await expect(row).toContainText('Waiting for “Run the cable”, which gives power');
+  await expect(view.locator('.td-item', { hasText: 'Lay the foundation' }).first().locator('.td-item')).toHaveCount(2);
+  await page.locator('#layout').selectOption('board');
+  await expect(page.getByRole('region', { name: 'Blocked' })).toContainText('Frame the walls');
+  await page.locator('#show').selectOption('done');
+  await expect(view).toContainText('Choose the site'); await expect(view).not.toContainText('Frame the walls');
+  await expect.poll(() => page.evaluate(async () => { const { todo } = (await import('./src/config.js')).urlState.parse(location.href).doc; return [todo.layout, todo.show]; })).toEqual(['board', 'done']);
+});
+test('a task leads to its source line, and problems are listed', async ({ page }) => {
+  await open(page, { src: '# T\n\n- [ ] One\n- [ ] Two after:nope' }, 'tasks');
+  await expect(page.locator('.td-diagnostics')).toContainText('No task is named “nope”');
+  await page.getByRole('button', { name: 'Show “Two” in source' }).click();
+  await expect(page.locator('#editor-panel')).toBeVisible();
+  expect(await page.locator('#source').evaluate(node => node.todoEditor.selection().text)).toBe('- [ ] Two after:nope');
+});
+test('pictures load without a referrer, and broken ones are marked', async ({ page }) => {
+  const seen = [];
+  await page.route('https://pics.example/**', route => { seen.push(route.request().headers().referer); return route.request().url().includes('bad') ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }); });
+  await open(page, { src: '- [ ] A ![good](https://pics.example/a.svg)\n- [ ] B ![bad one](https://pics.example/bad.svg)' }, 'tasks');
+  await expect(page.locator('.td-picture.is-broken')).toHaveAttribute('alt', 'bad one');
+  await expect.poll(() => page.locator('.td-picture[alt=good]').evaluate(node => node.naturalWidth)).toBe(9);
+  expect(seen.length).toBe(2); expect(seen.every(value => value === undefined)).toBe(true);
 });

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { examples } from '../../src/examples.js';
-import { normalize, isDefault, isDate, DEFAULTS } from '../../src/document.js';
+import { normalize, isDefault, DEFAULTS } from '../../src/document.js';
+import { isDate } from '../../src/model/dates.js';
 import { FORMATS, formatOf, resolveFormat } from '../../src/formats/registry.js';
 import { app } from '../../src/app-config.js';
 
