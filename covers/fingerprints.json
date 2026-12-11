@@ -5,7 +5,7 @@
     "src/analyze/graph.js": "052051ef810fa3c6a1304a87e4c82b919772be02d47e47e0cfb4aae4c4878c73",
     "src/analyze/index.js": "cba1602796b345038c930804ddc5c0f45a94613ed9fe383e6ad07a91c58f8207",
     "src/analyze/people.js": "1929829b795e54a68ae4761a797c7444282b8a08f851c13f816848f1623d3e10",
-    "src/app-config.js": "74e3a4d91eaa533812622961e20ff46e395577de91b1f9db70a61267cb892719",
+    "src/app-config.js": "9c641efcfd933d81657747700d960de90a3b9f2633a76c5f5f62bf221da9abb6",
     "src/app.js": "99dd8b1627572c773bc8b3fbb5948bc11d869c788cfe40d949d23c356d734e98",
     "src/ask.js": "23e5480f7bf9c10734c5e5f5d53ad52414359542d593f5061c88f4a6d17bec73",
     "src/config.js": "9970c9084eed98d5689d357305b66a1fe6fc32075aa99c3a8004ba148f6bb930",
@@ -98,11 +98,11 @@
     },
     "tasklines-graph": {
       "document": "3ddbf0cc2b598dd4b71f160091b77d208735b7d9989a947d9cb342236cf92f4f",
-      "cover": "acf7534f9cc4dc6fb0508b2cf43f97a11940c48de9af621ffe91eb69535950e3"
+      "cover": "d452d1f985d8cc631d6fbde6aa41921d13ba9e2b89a734bf5947dd766f7b847b"
     },
     "tasklines-calendar": {
       "document": "7c49ff92b76a9c5f8f82c8f1f15a9d340215d07994086b464ce9cb4ada3819cd",
-      "cover": "87f7483c538f8601444728dae86aa45e4e278eee8bb510d4169677ae7f6b7d2b"
+      "cover": "c3074e25a6495969506523938ddfdae16f25c77699a5459b036a0605633327c1"
     },
     "tasklines-capabilities": {
       "document": "3f121424d083e919e744fbd233c942b9571373001a8524b0baf423ad37d38d70",
@@ -134,7 +134,7 @@
     },
     "org-workshop": {
       "document": "857031fad2cc8154be8765b822eaef6b9cd51f44dceab00d8eb507192bc0fc1f",
-      "cover": "ec9d6295725de1337072639f961941c1c9cf94594248af435823d35a93eb4f32"
+      "cover": "11723eae4fa555c7e1323cc05d3dd1068556e55e3119e6994ad4d0702883fcf2"
     },
     "taskpaper-workshop": {
       "document": "a855591f1d0ebd94d7750046aa6dc1fe637cd9fb269fc1ed43ecffbaefd7af33",

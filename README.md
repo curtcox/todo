@@ -6,8 +6,7 @@ editor; the whole list travels in its link. Built on
 v0.8.1.
 
 **Live: <https://curtcox.github.io/todo/>**. [Examples](https://curtcox.github.io/todo/gallery.html).
-See [the plan](PLAN.md). Saving to HashBin needs a client ID
-(`hashbinClientId` in `app-config.json`).
+See [the plan](PLAN.md).
 
 - [Formats](docs/formats/README.md): Tasklines (the native format), GitHub checklists,
   Obsidian Tasks, todo.txt, Org-mode, TaskPaper, [x]it!,

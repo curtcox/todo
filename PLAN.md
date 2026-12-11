@@ -340,8 +340,5 @@ Defaults chosen here, easy to change:
 - Images load without a click, like calendar.
 - The native format is called Tasklines for now.
 
-Needed from the owner, for phase 1:
-
-1. **A HashBin client ID**, for saving. Register at
-   <https://hashbin.org/developers> with return URL
-   `https://curtcox.github.io/todo/`. Loading saved lists works without one.
+The HashBin client ID is registered to the owner, with return URL
+`https://curtcox.github.io/todo/`, so saving works only there.

@@ -8,7 +8,7 @@ export const app = {
   "repo": "curtcox/todo",
   "docs": "https://github.com/curtcox/todo#readme",
   "gallery": "gallery.html",
-  "hashbinClientId": "",
+  "hashbinClientId": "app_de9be2c0-4d1e-4eb6-aa7c-5b35a7972c3b",
   "documentType": "todo",
   "ai": {
     "deployments": {
