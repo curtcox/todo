@@ -7,3 +7,4 @@ self.onmessage = async ({ data: { id, kind, ...payload } }) => {
   try { self.postMessage({ id, result: await JOBS[kind](payload) }); }
   catch (error) { self.postMessage({ id, error: String(error?.message ?? error) }); }
 };
+self.postMessage({ started: true });

@@ -78,3 +78,19 @@ export const at = source => source ? { line: String(source.line), endLine: Strin
 export const sourceButton = task => task.source ? h('button', { type: 'button', className: 'td-goto', title: 'Show in source', 'aria-label': `Show “${task.title}” in source`, dataset: { ...at(task.source), goto: 'true' } }, '↦') : null;
 export const empty = text => h('p', { className: 'td-empty' }, text);
 export const nothing = view => view.tasks.length ? empty(view.show === 'done' ? 'Nothing is done yet.' : 'Nothing left to do.') : empty('No tasks yet. Type “- [ ] My first task” in the source.');
+// What to type to fill an empty view, in the list's own syntax.
+const SYNTAX = { due: { obsidian: '📅 2027-03-01', default: 'due:2027-03-01' }, after: { tasklines: '^a on one task and after:a on another', obsidian: '🆔 a on one task and ⛔ a on another', default: 'id:a on one task and after:a on another' }, needs: { default: 'needs:welding to a task' } };
+export const hint = (view, text, field) => empty(`${text} Add ${SYNTAX[field][view.format] ?? SYNTAX[field].default}.`);
+// The text equivalent of a drawing.
+export function taskTable(tasks, view) {
+  const links = task => [...task.dependsOn.map(dep => view.byId.get(dep.id).title), ...task.blockers.filter(item => item.kind === 'capability').map(item => view.byId.get(item.id).title)];
+  return h('details', { className: 'td-as-table' }, h('summary', {}, 'As a table'), h('div', { className: 'td-scroll' }, h('table', { className: 'td-table' },
+    h('thead', {}, h('tr', {}, ['Task', 'State', 'Start', 'Due', 'Done', 'Waits for'].map(text => h('th', { scope: 'col' }, text)))),
+    h('tbody', {}, tasks.map(task => h('tr', { dataset: at(task.source) }, h('th', { scope: 'row' }, task.title), h('td', {}, STATES[task.state], task.overdue ? ', overdue' : ''), [task.start, task.due, task.done].map(date => h('td', {}, date ?? '–')), h('td', {}, links(task).join(', ') || '–')))))));
+}
+// What a drawing's colors mean, for the states it shows.
+const COLORS = [['ready', 'Ready'], ['active', 'In progress'], ['blocked', 'Blocked or not yet'], ['done', 'Done or cancelled']], GROUP = { later: 'blocked', cancelled: 'done' };
+export function legend(tasks) {
+  const shown = new Set(tasks.map(task => GROUP[task.state] ?? task.state)), item = (kind, text) => h('span', {}, h('span', { className: `td-swatch is-${kind}` }), text);
+  return h('p', { className: 'td-legend' }, COLORS.filter(([kind]) => shown.has(kind)).map(([kind, text]) => item(kind, text)), tasks.some(task => task.overdue) ? item('overdue', 'Overdue (red outline)') : null);
+}

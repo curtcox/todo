@@ -1,7 +1,7 @@
 // Gallery catalog. Examples pin `today` so renders and covers stay deterministic.
 // Pictures are served with the app, at its own address.
 const picture = (alt, file) => `![${alt}](https://curtcox.github.io/todo/images/${file})`;
-const doc = src => ({ src, todo: { format: 'auto', layout: 'outline', show: 'all', today: '2027-03-05', weekStart: 1 } });
+const doc = (src, layout = 'outline') => ({ src, todo: { format: 'auto', layout, show: 'all', today: '2027-03-05', weekStart: 1 } });
 export const examples = [
   { id: 'tasklines-workshop', title: 'Garden workshop', tags: ['tasklines', 'dependencies', 'people'], useCases: ['plan a building project', 'see who can do what, and when'], cover: 'covers/tasklines-workshop.png',
     description: 'A building project with parts, dependencies, people, skills and due dates.',
@@ -79,4 +79,85 @@ Frame the walls +workshop after:base,timber
 Run the cable +workshop id:cable after:base
 Install the saw +workshop after:cable
 `) },
+  { id: 'tasklines-launch', title: 'Launch schedule', tags: ['tasklines', 'gantt'], useCases: ['see a project on a timeline'], cover: 'covers/tasklines-launch.png',
+    description: 'Start and due dates drawn as a Gantt chart, with arrows for what waits for what.',
+    document: doc(`# Newsletter launch
+
+- [x] Pick a name ^name start:2027-02-08 done:2027-02-12
+- [x] Design the template ^design after:name start:2027-02-15 done:2027-02-24
+- [/] Write issue one ^write after:name start:2027-02-22 due:2027-03-10
+- [ ] Find ten testers ^testers start:2027-02-22 due:2027-03-03
+- [ ] Test send ^test after:design,write,testers start:2027-03-11 due:2027-03-15
+- [ ] Fix what the testers find ^fix after:test start:2027-03-16 due:2027-03-22
+- [ ] Launch after:fix due:2027-03-25
+`, 'gantt') },
+  { id: 'tasklines-graph', title: 'Sunday roast', tags: ['tasklines', 'dependencies'], useCases: ['see what has to happen first'], cover: 'covers/tasklines-graph.png',
+    description: 'A dinner as a dependency graph: what waits for what.',
+    document: doc(`# Sunday roast
+
+- [x] Buy the food ^shop
+- [x] Heat the oven ^oven gives:hot-oven
+- [/] Roast the chicken ^chicken after:shop needs:hot-oven
+- [ ] Peel the potatoes ^peel after:shop
+- [ ] Roast the potatoes ^potatoes after:peel needs:hot-oven
+- [ ] Rest the chicken ^rest after:chicken
+- [ ] Make gravy ^gravy after:rest
+- [ ] Set the table ^table
+- [ ] Serve after:potatoes,rest,gravy,table
+`, 'graph') },
+  { id: 'tasklines-calendar', title: 'A month of chores', tags: ['tasklines', 'calendar'], useCases: ['see due dates on a calendar'], cover: 'covers/tasklines-calendar.png',
+    description: 'Due dates and finished tasks on a calendar.',
+    document: doc(`# March
+
+- [x] Pay the rent done:2027-03-01
+- [x] Service the boiler done:2027-03-04
+- [ ] Return library books due:2027-03-03
+- [ ] Plant the peas due:2027-03-13
+- [ ] Clean the gutters due:2027-03-20
+- [ ] Book the dentist due:2027-03-20
+- [ ] File taxes due:2027-03-31
+`, 'calendar') },
+  { id: 'tasklines-capabilities', title: 'Who can do what', tags: ['tasklines', 'capabilities', 'people'], useCases: ['find missing skills'], cover: 'covers/tasklines-capabilities.png',
+    description: 'A village fair: the abilities it needs, who has them, and which tasks unlock the rest.',
+    document: doc(`# Village fair
+
+- @ana can:cooking,first-aid
+- @ben can:sound
+- @the-van can:hauling
+
+- [x] Get the food permit gives:food-permit done:2027-02-26
+- [ ] Hire a generator gives:power due:2027-03-12
+- [ ] Run the food stall needs:cooking,food-permit who:ana
+- [ ] Play music needs:sound,power who:ben
+- [ ] Bring the tents needs:hauling
+- [ ] Judge the dogs needs:dog-judging
+`, 'capabilities') },
+  { id: 'tasklines-workload', title: 'Who has time', tags: ['tasklines', 'availability', 'people'], useCases: ['check that people have time for their work'], cover: 'covers/tasklines-workload.png',
+    description: 'Hours of work against hours free, week by week, with warnings where they do not fit.',
+    document: doc(`# Moving house
+
+- @ana free:Mon-Fri/18:00-20:00 away:2027-03-15..2027-03-21
+- @ben free:Sat-Sun/10:00-16:00
+
+- [ ] Pack the kitchen who:ana est:14h due:2027-03-12
+- [ ] Sort the paperwork who:ana est:3h due:2027-03-19
+- [ ] Pack the garage who:ben est:20h due:2027-03-14
+- [ ] Paint the hall who:ana,ben est:12h due:2027-04-04
+- [ ] Hang the pictures who:ana est:2h
+`, 'workload') },
+  { id: 'tasklines-progress', title: 'Reading challenge', tags: ['tasklines', 'completion dates'], useCases: ['see progress over time'], cover: 'covers/tasklines-progress.png',
+    description: 'Completion dates drawn as progress over time.',
+    document: doc(`# Reading challenge
+
+- [x] Middlemarch done:2027-01-09
+- [x] Kindred done:2027-01-17
+- [x] Dune done:2027-01-31
+- [x] Beloved done:2027-02-08
+- [x] Persuasion done:2027-02-08
+- [x] Solaris done:2027-02-21
+- [x] Emma done:2027-03-02
+- [/] Ulysses
+- [ ] Dracula due:2027-03-31
+- [ ] Piranesi
+`, 'progress') },
 ];

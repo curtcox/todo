@@ -183,3 +183,38 @@ test('the format can be chosen', async ({ page }, info) => {
   await page.locator('#format').selectOption('gfm');
   await expect(page.locator('#todo-view')).toHaveAttribute('data-format', 'gfm');
 });
+for (const layout of ['outline', 'board', 'agenda', 'calendar', 'gantt', 'graph', 'capabilities', 'workload', 'progress'])
+  test(`the ${layout} view draws every example without errors or overflow`, async ({ page }) => {
+    test.slow(); // a dozen page loads
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text()); });
+    await page.route('https://curtcox.github.io/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }));
+    await ready(page, './?view=tasks');
+    const ids = await page.evaluate(async () => (await import('./src/examples.js')).examples.map(item => item.id));
+    for (const id of ids) {
+      await page.goto('about:blank'); await ready(page, `./?example=${id}&view=tasks`);
+      await page.locator('#layout').selectOption(layout);
+      await expect(page.locator('#todo-view')).toHaveAttribute('data-layout', layout);
+      const extra = await page.locator('#todo-view').evaluate(node => node.scrollWidth - node.clientWidth);
+      expect(extra, `${id} is too wide`).toBeLessThanOrEqual(1);
+    }
+    expect(errors).toEqual([]);
+  });
+test('the calendar turns to other months', async ({ page }) => {
+  await ready(page, './?example=tasklines-calendar&view=tasks');
+  const view = page.locator('#todo-view');
+  await expect(view).toContainText('March 2027'); await expect(view.locator('.td-entry')).toHaveCount(7);
+  // By keyboard, since Safari does not focus a clicked button.
+  await page.getByRole('button', { name: 'Next month' }).focus(); await page.keyboard.press('Enter');
+  await expect(view).toContainText('April 2027'); await expect(page.getByRole('button', { name: 'Next month' })).toBeFocused();
+  await page.getByRole('button', { name: 'This month' }).click();
+  await expect(view).toContainText('March 2027');
+});
+test('workload and graph say what they show in words', async ({ page }) => {
+  await ready(page, './?example=tasklines-workload&view=tasks');
+  await expect(page.locator('.td-diagnostics')).toContainText('@ana');
+  await page.goto('about:blank'); await ready(page, './?example=tasklines-graph&view=tasks');
+  await expect(page.locator('.td-node')).toHaveCount(9);
+  await page.locator('.td-as-table summary').click();
+  await expect(page.locator('.td-as-table')).toContainText('Buy the food');
+});

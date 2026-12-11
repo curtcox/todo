@@ -18,7 +18,7 @@ at its default), or a document with these settings under `todo`:
 | Setting | Values | Meaning |
 | --- | --- | --- |
 | `format` | `auto`, `tasklines`, `gfm`, `obsidian`, `todotxt` | The list's format; `auto` detects it |
-| `layout` | `outline`, `board` | How it is drawn |
+| `layout` | `outline`, `board`, `agenda`, `calendar`, `gantt`, `graph`, `capabilities`, `workload`, `progress` | How it is drawn |
 | `show` | `all`, `todo`, `done` | Which tasks are shown |
 | `today` | `YYYY-MM-DD` or `null` | The date to treat as today; `null` is the real one |
 | `weekStart` | `1` (Monday), `0` (Sunday) | First day of the week |

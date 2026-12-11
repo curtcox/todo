@@ -8,7 +8,7 @@ It is built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 and follows its [PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
 
-Status: **phases 1–4 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
+Status: **phases 1–7 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
 
 ## 1. Goals
 
@@ -229,8 +229,8 @@ formats disagree on what should happen next; the control explains why.
 - Gantt draws only dates the source states. A task lacking one is listed beside
   the chart rather than given an invented date.
 - State is never shown by color alone. Graph and Gantt have a text equivalent.
-- Graph layout uses vendored [dagre](https://github.com/dagrejs/dagre) (MIT) in
-  the worker; the SVG is built by our own DOM code.
+- Graph layout is our own small layered layout (`src/analyze/graph.js`), run in the
+  worker. It draws up to 400 linked tasks. It replaces the dagre library first planned.
 
 ### Images
 
@@ -276,9 +276,9 @@ Firefox, WebKit) passing.
 | 2 | **First slice.** *(Done.)* Task model, Tasklines parser, state analysis, Outline and Board, images | The §5 example renders correctly, with its images and blocked states |
 | 3 | **Quick edits.** *(Done.)* Check off and change due dates | Edits undo in one step, and unsafe ones are refused |
 | 4 | **Wave 1 formats.** *(Done.)* GFM, Obsidian, todo.txt, each with edits, guide, examples, Ace mode | The same plan in all four formats gives the same model, for the fields each supports |
-| 5 | **Dates.** Agenda, Calendar, Progress | Every wave 1 example renders in each |
-| 6 | **Dependencies.** Graph and Gantt | Cycles, long chains and 200 tasks stay legible and under the worker deadline |
-| 7 | **People.** Capabilities and Workload, with warnings | Each §3 warning has a test and an example |
+| 5 | **Dates.** *(Done.)* Agenda, Calendar, Progress | Every wave 1 example renders in each |
+| 6 | **Dependencies.** *(Done.)* Graph and Gantt | Cycles, long chains and 200 tasks stay legible and under the worker deadline |
+| 7 | **People.** *(Done.)* Capabilities and Workload, with warnings | Each §3 warning has a test and an example |
 | 8 | **Wave 2 formats.** Org, TaskPaper, [x]it! | As phase 4 |
 | 9 | **Convert, VTODO, Mermaid.** Serializers for all formats, loss reports, standalone HTML and print | Every example converts and parses back to the same model, minus reported losses |
 | 10 | **Optional AI, polish.** Ask panel, accessibility pass, final gallery covers | Reviewed on phone and desktop |

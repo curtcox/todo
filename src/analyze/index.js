@@ -1,12 +1,13 @@
 import { isFinished } from '../model/task.js';
 import { addDays } from '../model/dates.js';
+import { analyzePeople } from './people.js';
 import { findCycles } from './cycles.js';
 // Adds what follows from the model: each task's children, progress, state and
 // what it is waiting for. Never changes what the source says.
 //
 // state: done | cancelled | blocked | later | active | ready
 // blockers: [{ kind: 'task' | 'capability' | 'gap' | 'parts', id?, capability?, until? }]
-export function analyze(model, today) {
+export function analyze(model, today, weekStart = 1) {
   const tasks = model.tasks.map(task => ({ ...task, children: [], blockers: [], overdue: false, progress: null, state: 'ready' }));
   const byId = new Map(tasks.map(task => [task.id, task])), diagnostics = [...model.diagnostics];
   const report = (severity, task, message) => diagnostics.push({ severity, line: task.source?.line ?? null, message });
@@ -62,6 +63,8 @@ export function analyze(model, today) {
     if (task.start && task.due && task.start > task.due) report('warning', task, `“${task.title}” starts after it is due.`);
   }
   for (const cycle of findCycles(tasks, byId, ancestors)) report('error', byId.get(cycle[0]), `These tasks wait for each other: ${[...cycle, cycle[0]].map(id => byId.get(id).title).join(' → ')}.`);
+  const { workload, unassigned, warnings } = analyzePeople({ ...model, tasks }, byId, today, weekStart);
+  diagnostics.push(...warnings);
   diagnostics.sort((a, b) => (a.line ?? Infinity) - (b.line ?? Infinity));
-  return { ...model, tasks, diagnostics, progress: count(tasks.filter(task => !task.parent).flatMap(leaves)) };
+  return { ...model, tasks, diagnostics, workload, unassigned, progress: count(tasks.filter(task => !task.parent).flatMap(leaves)) };
 }

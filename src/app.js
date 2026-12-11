@@ -44,18 +44,19 @@ for (const [label, id, save] of [
   shell.drawer.body.append(button);
 }
 const drafts = new LocalDrafts({ storage: createStorage({ prefix: config.storagePrefix }), key: 'document' });
+const ui = {}; // what the reader has chosen that is not part of the document
 let shown = null; // what the Tasks panel is showing
 const worker = createTodoWorker();
 const scheduler = new RenderScheduler({ delay: 120,
   render: async (doc, { signal }) => ({ doc, model: await worker.run('build', { doc, today: localToday() }, signal) }),
-  onResult: ({ doc, model }) => { shown = { doc, model }; source.setFormat(model.format); source.setDiagnostics(model.diagnostics); renderView(model, view); },
+  onResult: ({ doc, model }) => { shown = { doc, model }; source.setFormat(model.format); source.setDiagnostics(model.diagnostics); renderView(model, view, ui); },
   onStatus: (state, detail) => {
     view.setAttribute('aria-busy', String(state === 'waiting' || state === 'rendering'));
     if (state === 'error') view.replaceChildren(element('p', detail?.message ?? String(detail), { className: 'td-error', role: 'alert' }));
   } });
 let loadRevision = 0, lastNavigationEvent = location.href;
 function apply(doc, cid) {
-  current = type.normalize(doc);
+  current = type.normalize(doc); delete ui.month;
   source.setValue(current.src); format.value = current.todo.format; layout.value = current.todo.layout; show.value = current.todo.show;
   scheduler.schedule(snapshot(), {}, true); drafts.opened();
   if (cid) {
@@ -101,7 +102,7 @@ async function edit(task, change) {
     const { src } = await editWorker.run('edit', { doc, task, change, today: doc.todo.today ?? localToday() });
     if (!fresh()) throw new Error('The list changed while you were editing it. Please try again.');
     if (src !== doc.src) source.splice(difference(doc.src, src));
-  } catch (error) { renderView(model, view); status.textContent = error.message; }
+  } catch (error) { renderView(model, view, ui); status.textContent = error.message; }
 }
 const duePicker = createDuePicker({ onPick: (task, value) => edit(task, { kind: 'due', value }) });
 view.addEventListener('change', event => {
@@ -110,6 +111,8 @@ view.addEventListener('change', event => {
 });
 view.addEventListener('click', event => {
   const id = event.target.closest('[data-due]')?.dataset.due;
+  const month = event.target.closest('[data-month]')?.dataset.month;
+  if (month) { ui.month = month; renderView(shown.model, view, ui); }
   if (id) duePicker.open(shown.model.tasks.find(task => task.id === id));
 });
 
@@ -117,7 +120,7 @@ view.addEventListener('click', event => {
 // lines. Only an explicit button leaves the Tasks view when the source is hidden.
 view.addEventListener('click', event => {
   const target = event.target.closest('[data-line]');
-  if (!target || event.target.closest('a, input, [data-due], select, label, summary') || getSelection()?.toString()) return;
+  if (!target || event.target.closest('a, input, [data-due], [data-month], select, label, summary') || getSelection()?.toString()) return;
   const selected = tabs?.getView(), visible = selected === 'split' || selected === 0;
   if (!visible) { if (!target.dataset.goto) return; tabs.select(0); }
   source.selectLines(Number(target.dataset.line), Number(target.dataset.endLine));
