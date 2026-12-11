@@ -23,6 +23,7 @@ test('split, source and tasks each fill the workspace and travel in the link', a
   for (const [name, shown, hidden, view] of [['Source', '#editor-panel', '#preview-panel', 'source'], ['Tasks', '#preview-panel', '#editor-panel', 'tasks']]) {
     await tab(page, name).click();
     await expect(page.locator(hidden)).toBeHidden();
+    expect((await tab(page, name).boundingBox()).y).toBeLessThan((await page.locator(shown).boundingBox()).y);
     expect(Math.abs(whole - await width(shown))).toBeLessThan(3);
     await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBe(view);
   }
@@ -100,6 +101,7 @@ test('download source saves Markdown', async ({ page }) => {
 });
 
 test('every gallery example opens in the editor', async ({ page }) => {
+  test.slow(); // every example, twice
   await page.goto('gallery.html'); await page.locator('body[data-ready="true"]').waitFor();
   const examples = await page.evaluate(() => import('./src/examples.js').then(m => m.examples.map(e => ({ id: e.id, title: e.title, src: e.document.src }))));
   await expect(page.locator('.fk-gallery-card')).toHaveCount(examples.length);
@@ -276,4 +278,20 @@ test('printing shows only the list', async ({ page }) => {
     expect((await page.locator('.td-graph-page, .td-gantt').boundingBox()).width, example).toBeLessThan(720);
   }
   for (const hidden of ['.fk-header', '#editor-panel', '#layout']) await expect(page.locator(hidden).first()).toBeHidden();
+});
+
+test('ticking a task out of view keeps the keyboard in the list', async ({ page }) => {
+  await open(page, { src: '- [ ] One\n- [ ] Two\n- [ ] Three', todo: { show: 'todo' } }, 'tasks');
+  await page.getByRole('checkbox', { name: 'Done: Two' }).focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('.td-item')).toHaveCount(2);
+  await expect(page.getByRole('checkbox', { name: 'Done: Three' })).toBeFocused();
+});
+test('calendar entries and tables lead to the source by keyboard', async ({ page }) => {
+  await open(page, { src: '- [ ] One ^a\n- [ ] Two due:2027-03-09 after:a', todo: { layout: 'calendar', today: '2027-03-05' } }, 'tasks');
+  await page.getByRole('button', { name: /^Two/ }).focus(); await page.keyboard.press('Enter');
+  await expect(page.locator('#editor-panel')).toBeVisible();
+  await tab(page, 'Tasks').click(); await page.locator('#layout').selectOption('graph');
+  await page.getByText('As a table').click();
+  await expect(page.getByRole('button', { name: 'Show “Two” in source' })).toBeVisible();
 });

@@ -18,6 +18,7 @@ export function renderView(model, container, ui = {}) {
       ? h('button', { type: 'button', dataset: { line: String(item.line), endLine: String(item.line), goto: 'true' } }, `Line ${item.line}: ${item.message}`) : item.message))) : null;
   // A redraw keeps the reader's place and the control they were using.
   const held = container.contains(document.activeElement) ? document.activeElement.dataset : {}, label = held.month && document.activeElement.getAttribute('aria-label');
+  const before = held.tick || held.due ? [...container.querySelectorAll('.td-tick')].indexOf(document.activeElement.closest('.td-row, .td-card')?.querySelector('.td-tick')) : 0;
   const { scrollTop, scrollLeft } = container, scrolled = ['.td-graph', '.td-gantt-chart', '.td-board'].map(name => [name, container.querySelector(name)?.scrollLeft]);
   container.replaceChildren(...[h('header', { className: 'td-head' }, model.title ? h('h3', { className: 'td-doc-title' }, model.title) : null, summary), LAYOUTS[model.layout](view, ui), problems].filter(Boolean));
   Object.assign(container.dataset, { format: model.format, layout: model.layout, show: model.show });
@@ -25,4 +26,6 @@ export function renderView(model, container, ui = {}) {
   for (const [name, left] of scrolled) { const node = left && container.querySelector(name); if (node) node.scrollLeft = left; }
   if (held.month) container.querySelector(`.td-calendar-nav [aria-label="${label}"]`)?.focus({ preventScroll: true });
   for (const name of ['tick', 'due']) if (held[name]) container.querySelector(`[data-${name}="${held[name]}"]`)?.focus({ preventScroll: true });
+  // A control that has gone, such as a tick in a list of what is left, leaves the focus in the list.
+  if ((held.tick || held.due) && !container.contains(document.activeElement)) { const all = [...container.querySelectorAll('.td-tick')]; all[Math.min(before, all.length - 1)]?.focus({ preventScroll: true }); }
 }

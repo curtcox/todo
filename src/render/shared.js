@@ -53,7 +53,7 @@ export function blockerText(blocker, view) {
   }
 }
 // Opens the due date picker.
-const dueButton = (task, view) => h('button', { type: 'button', className: `td-chip td-due${task.due ? '' : ' is-unset'}`, dataset: { due: task.id }, 'aria-label': `${task.due ? `Due ${task.due}, change` : 'Set'} due date of ${task.title}` }, task.due ? ['due ', time(task.due, view.today)] : '+ due');
+const dueButton = (task, view) => h('button', { type: 'button', className: `td-chip td-due${task.due ? '' : ' is-unset'}`, dataset: { due: task.id }, 'aria-label': task.due ? `due ${dayLabel(task.due, view.today)}, change due date of ${task.title}` : `+ due: Set due date of ${task.title}` }, task.due ? ['due ', time(task.due, view.today)] : '+ due');
 const chip = (kind, ...content) => h('span', { className: `td-chip is-${kind}` }, content);
 export function chips(task, view, { state = true } = {}) {
   const closed = isClosed(task), list = [];
@@ -86,9 +86,9 @@ export const hint = (view, text, field) => empty(`${text} Add ${SYNTAX[field][vi
 // The text equivalent of a drawing.
 export function taskTable(tasks, view) {
   const links = task => [...task.dependsOn.map(dep => view.byId.get(dep.id).title), ...task.blockers.filter(item => item.kind === 'capability').map(item => view.byId.get(item.id).title)];
-  return h('details', { className: 'td-as-table' }, h('summary', {}, 'As a table'), h('div', { className: 'td-scroll' }, h('table', { className: 'td-table' },
+  return h('details', { className: 'td-as-table' }, h('summary', {}, 'As a table'), h('div', { className: 'td-scroll', tabindex: '0', role: 'region', 'aria-label': 'Table' }, h('table', { className: 'td-table' },
     h('thead', {}, h('tr', {}, ['Task', 'State', 'Start', 'Due', 'Done', 'Waits for'].map(text => h('th', { scope: 'col' }, text)))),
-    h('tbody', {}, tasks.map(task => h('tr', { dataset: at(task.source) }, h('th', { scope: 'row' }, task.title), h('td', {}, STATES[task.state], task.overdue ? ', overdue' : ''), [task.start, task.due, task.done].map(date => h('td', {}, date ?? '–')), h('td', {}, links(task).join(', ') || '–')))))));
+    h('tbody', {}, tasks.map(task => h('tr', { dataset: at(task.source) }, h('th', { scope: 'row' }, task.title, ' ', sourceButton(task)), h('td', {}, STATES[task.state], task.overdue ? ', overdue' : ''), [task.start, task.due, task.done].map(date => h('td', {}, date ?? '–')), h('td', {}, links(task).join(', ') || '–')))))));
 }
 // What a drawing's colors mean, for the states it shows.
 const COLORS = [['ready', 'Ready'], ['active', 'In progress'], ['blocked', 'Blocked or not yet'], ['done', 'Done or cancelled']], GROUP = { later: 'blocked', cancelled: 'done' };

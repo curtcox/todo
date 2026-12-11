@@ -1,0 +1,760 @@
+{
+  "format": "fragment-kit-eval-suite",
+  "version": 1,
+  "app": "todo",
+  "cases": [
+    {
+      "id": "gfm-done",
+      "kind": "change",
+      "base": {
+        "src": "- [ ] Buy paint id:paint due:2027-03-08\n- [ ] Paint the fence id:fence due:2027-03-12\n- [ ] Plant roses id:roses due:2027-03-20\n",
+        "todo": {
+          "format": "gfm",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "- [ ] Buy paint id:paint due:2027-03-08\n- [x] Paint the fence id:fence due:2027-03-12\n- [ ] Plant roses id:roses due:2027-03-20\n",
+          "todo": {
+            "format": "gfm",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "- [ ] Buy paint id:paint due:2027-03-08\n- [ ] Paint the fence id:fence due:2027-03-12\n- [x] Plant roses id:roses due:2027-03-20\n",
+          "todo": {
+            "format": "gfm",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "ical-done",
+      "kind": "change",
+      "base": {
+        "src": "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//todo//todo//EN\nBEGIN:VTODO\nUID:paint\nDTSTAMP:20270305T000000Z\nSUMMARY:Buy paint\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270308\nEND:VTODO\nBEGIN:VTODO\nUID:fence\nDTSTAMP:20270305T000000Z\nSUMMARY:Paint the fence\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270312\nEND:VTODO\nBEGIN:VTODO\nUID:roses\nDTSTAMP:20270305T000000Z\nSUMMARY:Plant roses\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270320\nEND:VTODO\nEND:VCALENDAR\n",
+        "todo": {
+          "format": "ical",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//todo//todo//EN\nBEGIN:VTODO\nUID:paint\nDTSTAMP:20270305T000000Z\nSUMMARY:Buy paint\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270308\nEND:VTODO\nBEGIN:VTODO\nUID:fence\nDTSTAMP:20270305T000000Z\nSUMMARY:Paint the fence\nSTATUS:COMPLETED\nDUE;VALUE=DATE:20270312\nEND:VTODO\nBEGIN:VTODO\nUID:roses\nDTSTAMP:20270305T000000Z\nSUMMARY:Plant roses\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270320\nEND:VTODO\nEND:VCALENDAR\n",
+          "todo": {
+            "format": "ical",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//todo//todo//EN\nBEGIN:VTODO\nUID:paint\nDTSTAMP:20270305T000000Z\nSUMMARY:Buy paint\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270308\nEND:VTODO\nBEGIN:VTODO\nUID:fence\nDTSTAMP:20270305T000000Z\nSUMMARY:Paint the fence\nSTATUS:NEEDS-ACTION\nDUE;VALUE=DATE:20270312\nEND:VTODO\nBEGIN:VTODO\nUID:roses\nDTSTAMP:20270305T000000Z\nSUMMARY:Plant roses\nSTATUS:COMPLETED\nDUE;VALUE=DATE:20270320\nEND:VTODO\nEND:VCALENDAR\n",
+          "todo": {
+            "format": "ical",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "mermaid-done",
+      "kind": "change",
+      "base": {
+        "src": "gantt\n    dateFormat YYYY-MM-DD\n    Buy paint :paint, 2027-03-08, 2027-03-09\n    Paint the fence :fence, 2027-03-12, 2027-03-13\n    Plant roses :roses, 2027-03-20, 2027-03-21\n",
+        "todo": {
+          "format": "mermaid",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "gantt\n    dateFormat YYYY-MM-DD\n    Buy paint :paint, 2027-03-08, 2027-03-09\n    Paint the fence :done, fence, 2027-03-12, 2027-03-13\n    Plant roses :roses, 2027-03-20, 2027-03-21\n",
+          "todo": {
+            "format": "mermaid",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "gantt\n    dateFormat YYYY-MM-DD\n    Buy paint :paint, 2027-03-08, 2027-03-09\n    Paint the fence :fence, 2027-03-12, 2027-03-13\n    Plant roses :done, roses, 2027-03-20, 2027-03-21\n",
+          "todo": {
+            "format": "mermaid",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "obsidian-done",
+      "kind": "change",
+      "base": {
+        "src": "- [ ] Buy paint 🆔 paint 📅 2027-03-08\n- [ ] Paint the fence 🆔 fence 📅 2027-03-12\n- [ ] Plant roses 🆔 roses 📅 2027-03-20\n",
+        "todo": {
+          "format": "obsidian",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "- [ ] Buy paint 🆔 paint 📅 2027-03-08\n- [x] Paint the fence 🆔 fence 📅 2027-03-12\n- [ ] Plant roses 🆔 roses 📅 2027-03-20\n",
+          "todo": {
+            "format": "obsidian",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "- [ ] Buy paint 🆔 paint 📅 2027-03-08\n- [ ] Paint the fence 🆔 fence 📅 2027-03-12\n- [x] Plant roses 🆔 roses 📅 2027-03-20\n",
+          "todo": {
+            "format": "obsidian",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "org-done",
+      "kind": "change",
+      "base": {
+        "src": "* TODO Buy paint\nDEADLINE: <2027-03-08 Mon>\n:PROPERTIES:\n:ID: paint\n:END:\n* TODO Paint the fence\nDEADLINE: <2027-03-12 Fri>\n:PROPERTIES:\n:ID: fence\n:END:\n* TODO Plant roses\nDEADLINE: <2027-03-20 Sat>\n:PROPERTIES:\n:ID: roses\n:END:\n",
+        "todo": {
+          "format": "org",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "* TODO Buy paint\nDEADLINE: <2027-03-08 Mon>\n:PROPERTIES:\n:ID: paint\n:END:\n* DONE Paint the fence\nDEADLINE: <2027-03-12 Fri>\n:PROPERTIES:\n:ID: fence\n:END:\n* TODO Plant roses\nDEADLINE: <2027-03-20 Sat>\n:PROPERTIES:\n:ID: roses\n:END:\n",
+          "todo": {
+            "format": "org",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "* TODO Buy paint\nDEADLINE: <2027-03-08 Mon>\n:PROPERTIES:\n:ID: paint\n:END:\n* TODO Paint the fence\nDEADLINE: <2027-03-12 Fri>\n:PROPERTIES:\n:ID: fence\n:END:\n* DONE Plant roses\nDEADLINE: <2027-03-20 Sat>\n:PROPERTIES:\n:ID: roses\n:END:\n",
+          "todo": {
+            "format": "org",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "tasklines-done",
+      "kind": "change",
+      "base": {
+        "src": "- [ ] Buy paint ^paint due:2027-03-08\n- [ ] Paint the fence ^fence due:2027-03-12\n- [ ] Plant roses ^roses due:2027-03-20\n",
+        "todo": {
+          "format": "tasklines",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "- [ ] Buy paint ^paint due:2027-03-08\n- [x] Paint the fence ^fence due:2027-03-12\n- [ ] Plant roses ^roses due:2027-03-20\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "- [ ] Buy paint ^paint due:2027-03-08\n- [ ] Paint the fence ^fence due:2027-03-12\n- [x] Plant roses ^roses due:2027-03-20\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "taskpaper-done",
+      "kind": "change",
+      "base": {
+        "src": "- Buy paint @id(paint) @due(2027-03-08)\n- Paint the fence @id(fence) @due(2027-03-12)\n- Plant roses @id(roses) @due(2027-03-20)\n",
+        "todo": {
+          "format": "taskpaper",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "- Buy paint @id(paint) @due(2027-03-08)\n- Paint the fence @id(fence) @due(2027-03-12) @done\n- Plant roses @id(roses) @due(2027-03-20)\n",
+          "todo": {
+            "format": "taskpaper",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "- Buy paint @id(paint) @due(2027-03-08)\n- Paint the fence @id(fence) @due(2027-03-12)\n- Plant roses @id(roses) @due(2027-03-20) @done\n",
+          "todo": {
+            "format": "taskpaper",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "todotxt-done",
+      "kind": "change",
+      "base": {
+        "src": "Buy paint id:paint due:2027-03-08\nPaint the fence id:fence due:2027-03-12\nPlant roses id:roses due:2027-03-20\n",
+        "todo": {
+          "format": "todotxt",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "Buy paint id:paint due:2027-03-08\nx Paint the fence id:fence due:2027-03-12\nPlant roses id:roses due:2027-03-20\n",
+          "todo": {
+            "format": "todotxt",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "Buy paint id:paint due:2027-03-08\nPaint the fence id:fence due:2027-03-12\nx Plant roses id:roses due:2027-03-20\n",
+          "todo": {
+            "format": "todotxt",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "xit-done",
+      "kind": "change",
+      "base": {
+        "src": "[ ] Buy paint -> 2027-03-08 #id=paint\n[ ] Paint the fence -> 2027-03-12 #id=fence\n[ ] Plant roses -> 2027-03-20 #id=roses\n",
+        "todo": {
+          "format": "xit",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "I have painted the fence.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "sameFormat"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "paint the fence",
+            "status": "done"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "paint the fence"
+          }
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "[ ] Buy paint -> 2027-03-08 #id=paint\n[x] Paint the fence -> 2027-03-12 #id=fence\n[ ] Plant roses -> 2027-03-20 #id=roses\n",
+          "todo": {
+            "format": "xit",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "[ ] Buy paint -> 2027-03-08 #id=paint\n[ ] Paint the fence -> 2027-03-12 #id=fence\n[x] Plant roses -> 2027-03-20 #id=roses\n",
+          "todo": {
+            "format": "xit",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "tasklines-add",
+      "kind": "change",
+      "base": {
+        "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n",
+        "todo": {
+          "format": "tasklines",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "Add “Order balloons”, due the Monday after next, which has to wait for the invitations.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "balloons",
+            "due": "2027-03-15",
+            "status": "open"
+          }
+        },
+        {
+          "type": "site",
+          "name": "waits",
+          "expected": {
+            "title": "balloons",
+            "on": "invitations"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers"
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n- [ ] Order balloons after:invite due:2027-03-15\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n- [ ] Order balloons due:2027-03-15\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "tasklines-move",
+      "kind": "change",
+      "base": {
+        "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n",
+        "todo": {
+          "format": "tasklines",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "Push the cake back by two days.",
+      "checks": [
+        {
+          "type": "site",
+          "name": "parses"
+        },
+        {
+          "type": "site",
+          "name": "task",
+          "expected": {
+            "title": "cake",
+            "due": "2027-03-21"
+          }
+        },
+        {
+          "type": "site",
+          "name": "keepsOthers",
+          "expected": {
+            "except": "cake"
+          }
+        },
+        {
+          "type": "maxChangedRatio",
+          "ratio": 0.6
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-21\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-12\n- [ ] Bake the cake ^cake due:2027-03-19\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "outline",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "show-board",
+      "kind": "change",
+      "base": {
+        "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n",
+        "todo": {
+          "format": "tasklines",
+          "layout": "outline",
+          "show": "all",
+          "today": "2027-03-05",
+          "weekStart": 1
+        }
+      },
+      "request": "Show this as a board.",
+      "checks": [
+        {
+          "type": "fieldEquals",
+          "path": "/todo/layout",
+          "value": "board"
+        },
+        {
+          "type": "unchangedFields",
+          "fields": [
+            "/src",
+            "/todo/today",
+            "/todo/format"
+          ]
+        }
+      ],
+      "reference": {
+        "good": {
+          "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "board",
+            "show": "all",
+            "today": "2027-03-05",
+            "weekStart": 1
+          }
+        },
+        "bad": {
+          "src": "# Party\n\n- [ ] Send invitations ^invite due:2027-03-10\n- [ ] Bake the cake ^cake due:2027-03-19\n",
+          "todo": {
+            "format": "tasklines",
+            "layout": "board",
+            "show": "all",
+            "today": null,
+            "weekStart": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "choose-sample",
+      "kind": "decision",
+      "question": {
+        "type": "choice",
+        "instructions": "Which sample best matches this request?",
+        "criteria": {
+          "gfm-basic": "A plain checklist: keep a simple checklist.",
+          "tasklines-workload": "Who has time: compare the work people have with the time they are free.",
+          "tasklines-graph": "Sunday roast: see what has to happen before what."
+        }
+      },
+      "state": "Is anyone on my team overbooked this week?",
+      "expected": [
+        "tasklines-workload"
+      ]
+    }
+  ]
+}

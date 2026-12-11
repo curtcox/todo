@@ -14,7 +14,10 @@ import { standalonePage } from './export.js';
 import { createEditor } from './editor/index.js';
 
 const diagnostics = createDiagnosticsCollector();
-let tabs, feedback;
+// A model provider's sign-in returns here. Its code is taken off the address first.
+let aiCallback = false, aiCallbackError;
+try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.8.1/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
+let tabs, feedback, ask, asking;
 
 const source = createEditor(document.getElementById('source'), { onInput: () => changed() });
 const format = document.getElementById('format');
@@ -34,6 +37,7 @@ function toggleFullscreen() {
 const shell = createShell({ config, actions: [
   { label: 'Share', id: 'share-open', onClick: () => share.open() },
   { label: 'QR code', id: 'qr-open', onClick: () => qr.open(savedQR?.fingerprint === fingerprint() ? savedQR.href : urlState.build(snapshot()).href) },
+  ...(config.ai ? [{ label: 'Ask AI', id: 'ask-open', extra: true, onClick: () => loadAsk().then(() => ask.open(), error => { status.textContent = error.message; }) }] : []),
   { label: 'Full screen', id: 'fullscreen-toggle', extra: true, onClick: toggleFullscreen },
 ] });
 // Downloads stay under More at every width so the toolbar fits on one line.
@@ -64,7 +68,7 @@ const scheduler = new RenderScheduler({ delay: 120,
   } });
 let loadRevision = 0, lastNavigationEvent = location.href;
 function apply(doc, cid) {
-  current = type.normalize(doc); delete ui.month;
+  current = type.normalize(doc); delete ui.month; ask?.cancel();
   source.setValue(current.src); format.value = current.todo.format; layout.value = current.todo.layout; show.value = current.todo.show;
   scheduler.schedule(snapshot(), {}, true); drafts.opened();
   if (cid) {
@@ -226,7 +230,16 @@ function navigateFromEvent(event) {
 }
 window.addEventListener('hashchange', navigateFromEvent);
 window.addEventListener('popstate', navigateFromEvent);
-await navigate();
+if (!aiCallback && !aiCallbackError) await navigate();
 viewsReady = true; recordView(tabs.getView() === 'split' ? -1 : tabs.getView());
+if (aiCallbackError) status.textContent = aiCallbackError.message;
 document.body.dataset.ready = 'true';
+// The optional AI loads once the list is up, so that it never delays it.
+function loadAsk() {
+  return asking ??= import('./ask.js').then(async ({ createAsk }) => {
+    ask = await createAsk({ config, type, examples, urlState, storage: createStorage({ prefix: config.storagePrefix }), settings: shell.drawer.body, today: localToday, getSnapshot: snapshot, getFingerprint: fingerprint,
+      onApply: doc => { current = type.normalize(doc); format.value = doc.todo.format; layout.value = doc.todo.layout; show.value = doc.todo.show; source.replace(doc.src); changed(); } });
+  }).catch(error => { asking = null; throw error; });
+}
+if (config.ai) void loadAsk().catch(() => {}); // Ask AI tries again and reports the problem
 void offline.init().catch(error => { shell.offlineStatus.textContent = error.message; });

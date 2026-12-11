@@ -8,7 +8,7 @@ It is built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 and follows its [PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
 
-Status: **phases 1–9 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
+Status: **all phases built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
 
 ## 1. Goals
 
@@ -259,7 +259,7 @@ The document type is `todo`:
 ```
 
 `today: null` means the real date. Examples pin it so they and their covers
-never drift into "everything is overdue". `?view=source|tasks|ask` picks the
+never drift into "everything is overdue". `?view=source|tasks` picks the
 screen, with split as the default.
 
 **Privacy of shared origins:** every app at `curtcox.github.io` shares one
@@ -281,15 +281,16 @@ Firefox, WebKit) passing.
 | 7 | **People.** *(Done.)* Capabilities and Workload, with warnings | Each §3 warning has a test and an example |
 | 8 | **Wave 2 formats.** *(Done.)* Org, TaskPaper, [x]it! | As phase 4 |
 | 9 | **Convert, VTODO, Mermaid.** *(Done.)* Serializers for all formats, loss reports, standalone HTML and print | Every example converts and parses back to the same model, minus reported losses |
-| 10 | **Optional AI, polish.** Ask panel, accessibility pass, final gallery covers | Reviewed on phone and desktop |
+| 10 | **Optional AI, polish.** *(Done.)* Ask dialog, accessibility pass, final gallery covers | Reviewed on phone and desktop |
 
 The gallery grows from phase 2. The app is useful from phase 3, and phases 5–7
 can be reordered freely.
 
 ### Gallery
 
-Each format has *basic*, *typical*, *images* and *problems* examples. On top of
-those, there is one showcase per view:
+Every format has at least one example, most of them the same plan for comparison;
+one example shows how problems are reported. The showcases planned, one per view
+(some were built with other subjects):
 
 - home renovation (graph)
 - product launch (Gantt)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob: data:; connect-src 'self' blob: https:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob: data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#176a59">
 <meta name="todo-build" content="todo-fragment-kit-v0.8.1">
 <meta name="description" content="Write a todo list as text. The whole list travels in its link.">
@@ -11,6 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/fragment-kit-v0.8.1/src/ui/kit.css">
+<link rel="stylesheet" href="vendor/fragment-kit-v0.8.1/src/ai/ui/ai.css">
 <link rel="stylesheet" href="vendor/ace@1.45.2/css/ace.css">
 <link rel="stylesheet" href="vendor/ace@1.45.2/css/theme/textmate.css">
 <link rel="stylesheet" href="vendor/ace@1.45.2/css/theme/tomorrow_night.css">
@@ -20,6 +21,7 @@
 </head>
 <body>
 <main>
+  <h1 class="td-sr">Todo</h1>
   <div id="workspace" class="fk-workspace">
     <section id="editor-panel" class="td-panel" aria-label="Todo source">
       <div class="panel-heading"><h2>Source</h2>

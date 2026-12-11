@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { at, hint, hoursLabel, inline, isClosed, pictures } from './shared.js';
 const list = items => items.length ? items.map((item, index) => [index ? ', ' : '', item]) : '–';
-const table = (heads, rows) => h('div', { className: 'td-scroll' }, h('table', { className: 'td-table' }, h('thead', {}, h('tr', {}, heads.map(text => h('th', { scope: 'col' }, text)))), h('tbody', {}, rows)));
+const table = (heads, rows) => h('div', { className: 'td-scroll', tabindex: '0', role: 'region', 'aria-label': 'Table' }, h('table', { className: 'td-table' }, h('thead', {}, h('tr', {}, heads.map(text => h('th', { scope: 'col' }, text)))), h('tbody', {}, rows)));
 
 // Every capability: who has it, what would give it, and what needs it.
 export function renderCapabilities(view) {

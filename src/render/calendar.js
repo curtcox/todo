@@ -16,13 +16,13 @@ export function renderCalendar(view, ui) {
   const day = date => { const list = entries.get(date) ?? [];
     return h('li', { className: `td-day${monthOf(date) === month ? '' : ' is-outside'}${date === view.today ? ' is-today' : ''}${list.length ? '' : ' is-empty'}` },
       h('time', { datetime: date, className: 'td-date', 'aria-label': label(date, { dateStyle: 'full' }) + (date === view.today ? ', today' : '') }, h('span', { className: 'td-date-long' }, label(date, { weekday: 'short', month: 'short', day: 'numeric' })), h('span', { className: 'td-date-short' }, String(Number(date.slice(8))))),
-      list.length ? h('ul', { className: 'td-list' }, list.map(({ task, kind }) => h('li', { className: `td-entry is-${kind}`, dataset: at(task.source), title: `${task.title} (${WORDS[kind]})` }, MARKS[kind], task.title))) : null); };
+      list.length ? h('ul', { className: 'td-list' }, list.map(({ task, kind }) => h('li', {}, h('button', { type: 'button', className: `td-entry is-${kind}`, dataset: { ...at(task.source), goto: 'true' }, title: `${task.title} (${WORDS[kind]})` }, MARKS[kind], task.title, h('span', { className: 'td-sr' }, ` (${WORDS[kind]})`))))) : null); };
   const last = addDays(`${move(month, 1)}-01`, -1), days = [];
   for (let date = start; date <= last || days.length % 7; date = addDays(date, 1)) days.push(date);
   const go = (to, name, text) => h('button', { type: 'button', dataset: { month: to }, 'aria-label': name }, text);
   const dated = [...entries.keys()].filter(date => monthOf(date) === month).length;
   return h('div', { className: 'td-calendar' },
-    h('div', { className: 'td-calendar-nav' }, go(move(month, -1), 'Previous month', '‹'), go(monthOf(view.today), 'This month', 'Today'), go(move(month, 1), 'Next month', '›'), h('h4', { 'aria-live': 'polite' }, label(first, { month: 'long', year: 'numeric' }))),
+    h('div', { className: 'td-calendar-nav' }, go(move(month, -1), 'Previous month', '‹'), go(monthOf(view.today), 'Today: This month', 'Today'), go(move(month, 1), 'Next month', '›'), h('h4', { 'aria-live': 'polite' }, label(first, { month: 'long', year: 'numeric' }))),
     h('div', { className: 'td-weekdays', 'aria-hidden': 'true' }, WEEKDAYS.map((_, index) => h('span', {}, WEEKDAYS[(index + 7 - shift) % 7]))),
     h('ol', { className: 'td-month' }, days.map(day)),
     dated ? null : h('p', { className: 'td-empty' }, 'Nothing is dated this month.'));

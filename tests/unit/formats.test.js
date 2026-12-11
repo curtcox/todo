@@ -11,7 +11,7 @@ test('examples are detected as the format they are named for, and read cleanly',
     const format = id.split('-')[0];
     assert.equal(detect(document.src), format, id);
     const model = await build(document.src);
-    assert.equal(model.format, format); if (!['tasklines-capabilities', 'tasklines-workload'].includes(id)) assert.deepEqual(messages(model), [], id); else assert.ok(model.diagnostics.length, id);
+    assert.equal(model.format, format); if (!['tasklines-problems', 'tasklines-capabilities', 'tasklines-workload'].includes(id)) assert.deepEqual(messages(model), [], id); else assert.ok(model.diagnostics.length, id);
   }
 });
 test('the same plan reads the same in every format', async () => {
