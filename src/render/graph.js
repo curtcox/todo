@@ -19,7 +19,7 @@ export function renderGraph(view) {
   const notes = [graph.edges.some(edge => edge.kind === 'capability') ? 'Dashed lines: one task gives what the other needs.' : '', graph.edges.some(edge => edge.back) ? 'Red lines close a loop.' : '', graph.alone ? `${graph.alone} unlinked ${graph.alone === 1 ? 'task is' : 'tasks are'} not drawn.` : ''].filter(Boolean).join(' ');
   return h('div', {},
     h('div', { className: 'td-graph', tabindex: '0', role: 'region', 'aria-label': 'Dependency graph; the table below has the same information' },
-      h('div', { className: 'td-graph-page', 'aria-hidden': 'true', vars: { '--w': `${width}px`, '--h': `${height}px` } },
+      h('div', { className: 'td-graph-page', 'aria-hidden': 'true', vars: { '--w': `${width}px`, '--h': `${height}px`, '--print': String(Math.min(1, 680 / width)) } },
         s('svg', { width, height, viewBox: `0 0 ${width} ${height}` }, graph.edges.map(edge => { const [x, y] = edge.points.at(-1);
           return s('g', { class: `td-edge is-${edge.kind}${edge.back ? ' is-back' : ''}` }, s('path', { d: path(edge.points) }), s('path', { class: 'td-head-mark', d: `M${x + PAD},${y + PAD}l-7,-4v8z` })); })),
         nodes)),

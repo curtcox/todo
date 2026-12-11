@@ -148,6 +148,91 @@ To decide
 [?] Paint it green or blue?
 [~] Build a second floor
 `) },
+  { id: 'ical-workshop', title: 'Garden workshop, in iCalendar', tags: ['icalendar', 'same plan'], useCases: ['view tasks exported from a calendar app'], cover: 'covers/ical-workshop.png',
+    description: 'The workshop plan as iCalendar to-dos, as calendar and task apps exchange them.',
+    document: doc(`BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//todo//todo//EN
+X-WR-CALNAME:Garden workshop
+BEGIN:VTODO
+UID:site
+DTSTAMP:20270305T000000Z
+SUMMARY:Choose the site
+STATUS:COMPLETED
+COMPLETED:20270220T120000Z
+END:VTODO
+BEGIN:VTODO
+UID:base
+DTSTAMP:20270305T000000Z
+SUMMARY:Lay the foundation
+STATUS:NEEDS-ACTION
+DUE;VALUE=DATE:20270314
+RELATED-TO;RELTYPE=DEPENDS-ON:site
+END:VTODO
+BEGIN:VTODO
+UID:level-the
+DTSTAMP:20270305T000000Z
+SUMMARY:Level the ground
+STATUS:COMPLETED
+COMPLETED:20270227T120000Z
+RELATED-TO:base
+END:VTODO
+BEGIN:VTODO
+UID:pour-the
+DTSTAMP:20270305T000000Z
+SUMMARY:Pour the slab
+STATUS:NEEDS-ACTION
+RELATED-TO:base
+IMAGE;VALUE=URI;X-TODO-ALT="Slab plan":https://curtcox.github.io/todo/imag
+ es/slab.svg
+END:VTODO
+BEGIN:VTODO
+UID:timber
+DTSTAMP:20270305T000000Z
+SUMMARY:Order the timber
+STATUS:IN-PROCESS
+DUE;VALUE=DATE:20270301
+PRIORITY:1
+END:VTODO
+BEGIN:VTODO
+UID:frame-the
+DTSTAMP:20270305T000000Z
+SUMMARY:Frame the walls
+STATUS:NEEDS-ACTION
+RELATED-TO;RELTYPE=DEPENDS-ON:base
+RELATED-TO;RELTYPE=DEPENDS-ON:timber
+END:VTODO
+BEGIN:VTODO
+UID:cable
+DTSTAMP:20270305T000000Z
+SUMMARY:Run the cable
+STATUS:NEEDS-ACTION
+RELATED-TO;RELTYPE=DEPENDS-ON:base
+END:VTODO
+BEGIN:VTODO
+UID:install-the
+DTSTAMP:20270305T000000Z
+SUMMARY:Install the saw
+STATUS:NEEDS-ACTION
+RELATED-TO;RELTYPE=DEPENDS-ON:cable
+END:VTODO
+END:VCALENDAR
+`) },
+  { id: 'mermaid-launch', title: 'Launch schedule, in Mermaid', tags: ['mermaid', 'gantt'], useCases: ['view a Mermaid Gantt chart as tasks'], cover: 'covers/mermaid-launch.png',
+    description: 'A Mermaid Gantt chart, with dates worked out from what follows what.',
+    document: doc(`gantt
+    title Newsletter launch
+    dateFormat YYYY-MM-DD
+    section Prepare
+    Pick a name :done, name, 2027-02-08, 5d
+    Design the template :done, design, after name, 12d
+    Find ten testers :crit, testers, 2027-02-22, 10d
+    section Publish
+    Write issue one :active, write, 2027-02-22, 2027-03-11
+    Test send :test, after write testers, 5d
+    Fix what the testers find :fix, after test, 1w
+    Launch :milestone, launch, after fix, 0d
+`, 'gantt') },
   { id: 'tasklines-launch', title: 'Launch schedule', tags: ['tasklines', 'gantt'], useCases: ['see a project on a timeline'], cover: 'covers/tasklines-launch.png',
     description: 'Start and due dates drawn as a Gantt chart, with arrows for what waits for what.',
     document: doc(`# Newsletter launch

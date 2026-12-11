@@ -142,6 +142,10 @@ button.td-due { min-height: 0; border: 0; font-size: .75rem; text-decoration: un
 .td-load.is-over progress { accent-color: var(--td-late); }
 .td-load.is-over { background: color-mix(in srgb, var(--td-late) 16%, transparent); font-weight: 600; }
 .td-load.is-none, .td-soft { color: var(--td-soft); font-weight: 400; }
+/* Dialogs */
+#convert-preview { width: 100%; box-sizing: border-box; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+#convert-losses { margin: 0 0 10px; padding-left: 20px; }
+.td-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 /* Problems */
 .td-diagnostics { list-style: none; margin: 16px 0 0; padding: 8px 0 0; border-top: 1px solid var(--td-line); font-size: .85rem; }
 .td-diagnostic button { padding: 0; border: 0; min-height: 28px; background: none; color: inherit; text-align: left; text-decoration: underline dotted; }
@@ -159,7 +163,14 @@ button.td-due { min-height: 0; border: 0; font-size: .75rem; text-decoration: un
   .fk-header, .fk-tabs, dialog, #editor-panel, #app-status { display: none !important; }
   .fk-workspace { display: block !important; min-height: 0; }
   #preview-panel { display: flex !important; border: 0; min-height: 0; overflow: visible; }
-  .todo-view { overflow: visible; padding: 0; }
+  .todo-view, .td-graph, .td-gantt-chart, .td-board, .td-scroll { overflow: visible; max-height: none; }
+  .todo-view { padding: 0; }
+  /* Wide drawings shrink to the page. */
+  .td-graph-page, .td-gantt { zoom: var(--print, 1); }
+  .td-gantt { grid-template-columns: 180px max-content; width: max-content; }
+  .panel-heading, .td-goto, .td-due.is-unset, .td-calendar-nav button, .td-diagnostics { display: none !important; }
+  .td-item > .td-row, .td-card, .td-node, .td-day { break-inside: avoid; }
+  .td-bar, .td-swatch, .td-chip, .td-entry { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 /* Narrow screens: the workspace tabs share the width and may shrink below their text
    (wider system fonts, e.g. on Linux, would otherwise push "Split" off the screen). */

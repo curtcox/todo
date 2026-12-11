@@ -69,6 +69,25 @@ export const RULES = {
       { defaultToken: 'text' },
     ],
   },
+  mermaid: {
+    start: [
+      { token: 'comment', regex: '^\\s*%%.*$' },
+      { token: 'markup.heading', regex: String.raw`^\s*(?:gantt|section|title)\b.*$` },
+      { token: 'keyword', regex: String.raw`^\s*(?:dateFormat|axisFormat|excludes|includes|todayMarker|tickInterval|inclusiveEndDates)\b` },
+      { token: 'constant.numeric', regex: String.raw`\d{4}-\d\d-\d\d|\b\d+(?:ms|[smhdwMy])\b` },
+      { token: 'variable', regex: String.raw`\b(?:done|active|crit|milestone|after|until)\b(?=[\w\s,-]*(?:,|$))` },
+      { defaultToken: 'text' },
+    ],
+  },
+  ical: {
+    start: [
+      { token: 'markup.heading', regex: '^(?:BEGIN|END):.*$' },
+      { token: 'comment', regex: '^(?:UID|DTSTAMP|VERSION|PRODID)[;:].*$' },
+      { token: ['keyword', 'text', 'constant.numeric'], regex: String.raw`^(DUE|DTSTART|COMPLETED|CREATED|DURATION|RRULE)([^:]*:)(.*)$` },
+      { token: 'keyword', regex: '^[A-Z][A-Z0-9-]*(?=[;:])' },
+      { defaultToken: 'text' },
+    ],
+  },
 };
 // GitHub and Obsidian lists share Tasklines' highlighting.
 RULES.gfm = RULES.obsidian = RULES.tasklines;

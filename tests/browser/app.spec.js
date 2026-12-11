@@ -228,3 +228,52 @@ test('the newer formats are highlighted and can be ticked', async ({ page }) => 
     await expect(page.getByRole('checkbox', { name: 'Done: One' })).toBeChecked();
   }
 });
+
+const more = async (page, id) => { await page.locator('.fk-more').click(); await page.locator(id).click(); };
+test('converting says what is lost, replaces the source, and can be undone', async ({ page }) => {
+  await open(page, { src: '# Trip\n\n- [/] Pack ^a due:2027-03-09\n- [ ] Go after:a' });
+  await more(page, '#convert-open');
+  await page.locator('#convert-target').selectOption('tasklines');
+  await expect(page.locator('#convert-note')).toContainText('tidied');
+  await page.locator('#convert-target').selectOption('todotxt');
+  await expect(page.locator('#convert-losses')).toContainText('1 in progress task becomes open');
+  await expect(page.locator('#convert-preview')).toHaveValue('Pack id:a due:2027-03-09\nGo after:a\n'.replace('Go after:a', 'Go after:a'));
+  await page.locator('#convert-apply').click();
+  await expect.poll(() => getSource(page)).toBe('Pack id:a due:2027-03-09\nGo after:a\n');
+  await expect(page.locator('#todo-view')).toHaveAttribute('data-format', 'todotxt');
+  await page.locator('#source').evaluate(node => node.todoEditor.editor.undo());
+  expect(await getSource(page)).toBe('# Trip\n\n- [/] Pack ^a due:2027-03-09\n- [ ] Go after:a');
+  await expect(page.locator('#todo-view')).toHaveAttribute('data-format', 'tasklines');
+});
+test('the web page download stands alone', async ({ page, browser }) => {
+  const hostile = '- [x] <img src=x onerror="window.pwned=1"> [l](https://e.org/)\n- [ ] Two due:2027-03-09 ![p](https://pics.example/a.svg)';
+  await page.route('https://pics.example/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }));
+  await open(page, { src: hostile, todo: { layout: 'outline' } }, 'tasks');
+  await expect(page.locator('.td-item')).toHaveCount(2);
+  const waiting = page.waitForEvent('download');
+  await more(page, '#download-html');
+  const file = await waiting;
+  expect(file.suggestedFilename()).toBe('todo.html');
+  const html = (await import('node:fs')).readFileSync(await file.path(), 'utf8');
+  expect(html).not.toMatch(/<script|<button|<img src=x/);
+  const other = await browser.newPage();
+  await other.route('http://saved.test/', route => route.fulfill({ contentType: 'text/html', body: html }));
+  await other.route('https://pics.example/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }));
+  await other.goto('http://saved.test/');
+  await expect(other.locator('.td-title').first()).toContainText('<img src=x');
+  await expect(other.getByRole('checkbox').first()).toBeChecked(); await expect(other.getByRole('checkbox').nth(1)).not.toBeChecked();
+  expect(await other.locator('.td-row').first().evaluate(node => getComputedStyle(node).display)).toBe('flex');
+  expect(await other.evaluate(() => window.pwned)).toBeUndefined();
+  await other.close();
+});
+test('printing shows only the list', async ({ page }) => {
+  await ready(page, './?example=tasklines-graph');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.td-node').first()).toBeVisible();
+  for (const example of ['tasklines-graph', 'tasklines-launch']) {
+    await page.emulateMedia({ media: 'screen' }); await page.goto('about:blank'); await ready(page, `./?example=${example}&view=tasks`);
+    await page.setViewportSize({ width: 720, height: 900 }); await expect(page.locator('.td-graph-page, .td-gantt')).toBeVisible(); await page.emulateMedia({ media: 'print' });
+    expect((await page.locator('.td-graph-page, .td-gantt').boundingBox()).width, example).toBeLessThan(720);
+  }
+  for (const hidden of ['.fk-header', '#editor-panel', '#layout']) await expect(page.locator(hidden).first()).toBeHidden();
+});

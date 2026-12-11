@@ -16,9 +16,9 @@ test('examples are detected as the format they are named for, and read cleanly',
 });
 test('the same plan reads the same in every format', async () => {
   const states = model => Object.fromEntries(model.tasks.filter(task => task.title !== 'Paint it green or blue?' && task.state !== 'cancelled').map(task => [task.title, [task.state, task.dependsOn.map(dep => model.tasks.find(item => item.id === dep.id).title), task.due, model.tasks.find(item => item.id === task.parent)?.title ?? null]]));
-  for (const format of ['obsidian', 'todotxt', 'org', 'taskpaper', 'xit']) {
+  for (const format of ['obsidian', 'todotxt', 'org', 'taskpaper', 'xit', 'ical']) {
     const expected = states(await build(source('gfm-workshop'))), model = await build(source(`${format}-workshop`)), actual = states(model);
-    if (['obsidian', 'org', 'xit'].includes(format)) expected['Order the timber'][0] = 'active';
+    if (['obsidian', 'org', 'xit', 'ical'].includes(format)) expected['Order the timber'][0] = 'active';
     if (format === 'todotxt') expected['Lay the foundation'][0] = 'blocked'; // p: makes a parent wait
     assert.deepEqual(actual, expected, format);
     if (format !== 'obsidian') assert.equal(named(model, 'Pour the slab').images.length, 1, format);
@@ -113,4 +113,29 @@ test('[x]it!: boxes, priorities, tags and continued lines', async () => {
 });
 test('[x]it! periods end on their last day', () => {
   for (const [text, date] of [['2027', '2027-12-31'], ['2028-02', '2028-02-29'], ['2027-Q1', '2027-03-31'], ['2027-W10', '2027-03-14'], ['2026-W53', '2027-01-03'], ['2027-W53', null], ['2027-W00', null], ['2027-13', null], ['2027-Q5', null], ['2027-02-30', null]]) assert.equal(lastDay(text), date, text);
+});
+
+test('Mermaid: dates are worked out as Mermaid does', async () => {
+  const model = await build('---\ntitle: T\n---\ngantt\n  dateFormat YYYY-MM-DD\n  %% note\n  excludes weekends\n  section S\n  A :done, crit, a, 2027-03-01, 3d\n  B :active, b, after a, 1w\n  C :2d\n  D :milestone, after a b, 0d\n  E :e, 2027-04-01, 2027-04-03\n  F :2027-01-01, until e\n  G :2027-01-31, 1M\n  H :nope, 3x\n  broken');
+  assert.deepEqual(model.tasks.map(task => [task.title, task.status, task.start, task.due]), [['A', 'done', '2027-03-01', '2027-03-03'], ['B', 'active', '2027-03-04', '2027-03-10'], ['C', 'open', '2027-03-11', '2027-03-12'],
+    ['D', 'open', null, '2027-03-11'], ['E', 'open', '2027-04-01', '2027-04-02'], ['F', 'open', '2027-01-01', '2027-03-31'], ['G', 'open', '2027-01-31', model.tasks[6].due], ['H', 'open', null, null]]);
+  assert.equal(model.title, 'T'); assert.equal(model.format, 'mermaid'); assert.equal(model.tasks[0].priority, 'high'); assert.deepEqual(named(model, 'D').dependsOn.length, 2);
+  assert.equal(model.diagnostics.length, 4);
+});
+test('Mermaid: inclusive ends, loops and long chains', async () => {
+  assert.equal((await build('gantt\ninclusiveEndDates\nA :2027-03-01, 2027-03-03')).tasks[0].due, '2027-03-03');
+  assert.equal((await build('gantt\nA :a, after b, 1d\nB :b, after a, 1d')).tasks[0].start, null);
+  const chain = await build('gantt\nT0 :t0, 2027-01-01, 1d\n' + Array.from({ length: 1500 }, (_, i) => `T${i + 1} :t${i + 1}, after t${i}, 1d`).join('\n'));
+  assert.equal(chain.tasks.at(-1).start, '2031-02-09');
+});
+test('iCalendar: to-dos and availability', async () => {
+  const model = await build(['BEGIN:VCALENDAR', 'X-WR-CALNAME:My\\, list', 'BEGIN:VTODO', 'UID:a', 'SUMMARY:Long', '  title\; here', 'STATUS:IN-PROCESS', 'DUE;TZID="Europe/Paris":20270314T100000', 'DTSTART;VALUE=DATE:20270301', 'PRIORITY:1', 'CATEGORIES:x,y\\,z', 'DESCRIPTION:one\\ntwo', 'RRULE:FREQ=WEEKLY', 'ESTIMATED-DURATION:PT1H30M', 'ATTENDEE;CN="Ana B":mailto:ana@example.org', 'IMAGE;VALUE=URI:https://e.org/x.png', 'RELATED-TO;RELTYPE=FINISHTOSTART;GAP=P2D:b', 'BEGIN:VALARM', 'SUMMARY:no', 'END:VALARM', 'END:VTODO',
+    'BEGIN:VTODO', 'UID:b', 'SUMMARY:B', 'COMPLETED:20270302T120000Z', 'RELATED-TO:a', 'END:VTODO', 'BEGIN:VTODO', 'UID:c', 'SUMMARY:C', 'PERCENT-COMPLETE:40', 'DTSTART;VALUE=DATE:20270301', 'DURATION:P2D', 'RELATED-TO;RELTYPE=DEPENDS-ON:a', 'RELATED-TO;RELTYPE=DEPENDS-ON:gone', 'END:VTODO', 'BEGIN:VEVENT', 'SUMMARY:E', 'END:VEVENT',
+    'BEGIN:VAVAILABILITY', 'ORGANIZER;CN=ana:mailto:ana@example.org', 'BEGIN:AVAILABLE', 'DTSTART:20270301T090000', 'DTEND:20270301T120000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU', 'END:AVAILABLE', 'END:VAVAILABILITY', 'END:VCALENDAR'].join('\r\n'));
+  const [a, b, c] = model.tasks;
+  assert.deepEqual([model.title, a.title, a.status, a.due, a.start, a.priority, a.tags, a.notes, a.recurrence, a.estimate, a.assignees, a.images.length], ['My, list', 'Long title; here', 'active', '2027-03-14', '2027-03-01', 'high', ['x', 'y,z'], 'one\ntwo', 'FREQ=WEEKLY', 1.5, ['Ana B'], 1]);
+  assert.deepEqual([b.status, b.done, b.parent, b.dependsOn], ['done', '2027-03-02', a.id, [{ id: a.id, type: 'FS', lag: 2 }]]);
+  assert.deepEqual([c.status, c.due, c.dependsOn.length], ['active', '2027-03-02', 1]);
+  assert.deepEqual(model.people[0].free.map(slot => [slot.day, slot.hours]), [[0, 3], [1, 3]]);
+  assert.match(messages(model).join(), /UID|named “gone”/); assert.match(messages(model).join(), /1 calendar entry that is not a task/);
 });

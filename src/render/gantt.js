@@ -34,7 +34,7 @@ export function renderGantt(view) {
   };
   const edges = rows.flatMap(task => task.dependsOn.filter(dep => dep.type === 'FS' && spans.has(dep.id) && row.has(dep.id) && dep.id !== task.id).map(dep => edge(dep.id, task.id, 'task')));
   return h('div', {},
-    h('div', { className: 'td-gantt' },
+    h('div', { className: 'td-gantt', vars: { '--print': String(Math.min(1, 680 / (width + 180))) } },
       h('ul', { className: 'td-gantt-names' }, rows.map(task => h('li', { className: `is-${task.state}`, dataset: at(task.source), title: task.title }, ' '.repeat(Math.min(4, view.path(task).length)), task.state === 'done' ? '✓ ' : '', task.title))),
       h('div', { className: 'td-gantt-chart', tabindex: '0', role: 'region', 'aria-label': 'Chart; the table below has the same information' },
         s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' },

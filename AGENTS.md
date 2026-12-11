@@ -11,6 +11,8 @@ and `vendor/fragment-kit-v0.8.1/docs/contracts.md`.
 - `src/formats/registry.js` owns format metadata and detection. A format also needs a
   parser, an entry in `editors.js`, a mode in `src/editor/modes.js`, a guide in
   `docs/formats/`, and examples named `<format>-…`.
+- `src/convert/` writes models in each format; a format also needs a writer there. Losses
+  are found by reading the result back, never declared by a writer.
 - `src/edit/` makes quick edits. Its re-read check must never be weakened.
 - `src/pipeline.js` turns a document into a plain-data model: a parser
   (`src/formats/parsers.js`), then `src/model/task.js`, then `src/analyze/`. It runs in

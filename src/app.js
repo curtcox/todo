@@ -3,12 +3,14 @@ import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderSchedul
   openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel } from '../vendor/fragment-kit-v0.8.1/src/index.js';
 import { config, type, urlState, VIEWS } from './config.js';
 import { examples } from './examples.js';
-import { FORMATS, formatOf } from './formats/registry.js';
+import { FORMATS, formatOf, detect } from './formats/registry.js';
 import { renderView } from './render/view.js';
 import { createTodoWorker } from './worker-client.js';
 import { difference } from './edit/index.js';
 import { createDuePicker } from './due-picker.js';
 import { localToday } from './model/dates.js';
+import { createConvertDialog, downloadSource } from './convert-dialog.js';
+import { standalonePage } from './export.js';
 import { createEditor } from './editor/index.js';
 
 const diagnostics = createDiagnosticsCollector();
@@ -36,7 +38,13 @@ const shell = createShell({ config, actions: [
 ] });
 // Downloads stay under More at every width so the toolbar fits on one line.
 for (const [label, id, save] of [
-  ['Download source', 'download-source', doc => { const file = formatOf(doc.todo.format, doc.src); download(new Blob([doc.src], { type: file.mime }), `todo.${file.extensions[0]}`); }],
+  ['Convert…', 'convert-open', () => convert.open()],
+  ['Print', 'print', () => window.print()],
+  ['Download web page', 'download-html', async () => {
+    if (!shown) { status.textContent = 'The list is still being drawn. Please try again.'; return; }
+    try { download(new Blob([await standalonePage(view, shown.model.title ?? 'Todo')], { type: 'text/html' }), 'todo.html'); } catch (error) { status.textContent = error.message; }
+  }],
+  ['Download source', 'download-source', doc => downloadSource(doc.src, formatOf(doc.todo.format, doc.src).id)],
   ['Download document', 'download-document', doc => download(new Blob([urlState.documents.serialize(doc)], { type: 'application/json' }), 'todo.json')],
 ]) {
   const button = element('button', label, { type: 'button', id });
@@ -115,6 +123,12 @@ view.addEventListener('click', event => {
   if (month) { ui.month = month; renderView(shown.model, view, ui); }
   if (id) duePicker.open(shown.model.tasks.find(task => task.id === id));
 });
+
+const convert = createConvertDialog({ worker: createTodoWorker(), getSnapshot: snapshot, today: localToday, onConverted: ({ src, to }) => {
+  // Auto where it will do, so that undoing the conversion brings the old format back too.
+  format.value = detect(src) === to ? 'auto' : to;
+  source.replace(src); changed();
+} });
 
 // Clicking a task (but not a control in it) or a problem selects its source
 // lines. Only an explicit button leaves the Tasks view when the source is hidden.

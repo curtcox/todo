@@ -8,6 +8,8 @@ export const FORMATS = Object.freeze([
   { id: 'org', label: 'Org-mode', extensions: ['org'], mime: 'text/plain' },
   { id: 'taskpaper', label: 'TaskPaper', extensions: ['taskpaper'], mime: 'text/plain' },
   { id: 'xit', label: '[x]it!', extensions: ['xit'], mime: 'text/plain' },
+  { id: 'ical', label: 'iCalendar', extensions: ['ics'], mime: 'text/calendar' },
+  { id: 'mermaid', label: 'Mermaid Gantt', extensions: ['mmd'], mime: 'text/plain' },
 ]);
 export const FORMAT_IDS = Object.freeze(['auto', ...FORMATS.map(format => format.id)]);
 
@@ -19,6 +21,8 @@ const ORG = /^\*+\s+(?:TODO|DONE)(?:\s|$)|^\*{2,}\s|^#\+(?:TITLE|title|(?:SEQ_|T
 const TASKPAPER = /^(?!\s*-\s)\s*\S.*:(?:\s+@\S.*)?$|^\s*-\s.*\s@(?:done|due|start|today|flag)\b/;
 export function detect(src) {
   const lines = src.split(/\r?\n/).filter(line => line.trim()), boxes = lines.filter(line => BOX.test(line));
+  if (/^BEGIN:VCALENDAR\s*$/i.test(lines[0] ?? '')) return 'ical';
+  if (/^gantt\s*$/.test(lines.filter(line => !/^\s*%%/.test(line))[0]?.trim() ?? '') || (lines[0] === '---' && lines.some(line => /^gantt\s*$/.test(line)))) return 'mermaid';
   if (lines.some(line => ORG.test(line))) return 'org';
   if (boxes.some(line => OBSIDIAN.test(line))) return 'obsidian';
   if (lines.some(line => /^\s*[-*+]\s+@[A-Za-z]/.test(line)) || boxes.some(line => ONLY_TASKLINES.test(line))) return 'tasklines';

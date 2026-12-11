@@ -8,7 +8,7 @@ It is built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 and follows its [PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
 
-Status: **phases 1–8 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
+Status: **phases 1–9 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
 
 ## 1. Goals
 
@@ -120,7 +120,7 @@ Analysis takes the model and `today`, and computes:
 | 2 | Org-mode subset | Own | TODO keywords, CLOSED/DEADLINE/SCHEDULED, `:ORDERED:`, `:BLOCKER:` (`ids(...)` form only), Effort, checkboxes |
 | 2 | TaskPaper | Own | Projects, tasks, notes, `@tags` |
 | 2 | [x]it! | Own | All five checkbox states |
-| 3 | iCalendar VTODO | ical.js | RELATED-TO, RFC 9253 links, RFC 7953 VAVAILABILITY |
+| 3 | iCalendar VTODO | Own, not ical.js: edits need source positions | RELATED-TO, RFC 9253 links, RFC 7953 VAVAILABILITY |
 | 3 | Mermaid Gantt subset | Own | `after`, `done`, `active`, `crit`, sections, milestones |
 | Later | TaskJuggler subset | Own | The best fit for resources and shifts, but a large language |
 
@@ -280,7 +280,7 @@ Firefox, WebKit) passing.
 | 6 | **Dependencies.** *(Done.)* Graph and Gantt | Cycles, long chains and 200 tasks stay legible and under the worker deadline |
 | 7 | **People.** *(Done.)* Capabilities and Workload, with warnings | Each §3 warning has a test and an example |
 | 8 | **Wave 2 formats.** *(Done.)* Org, TaskPaper, [x]it! | As phase 4 |
-| 9 | **Convert, VTODO, Mermaid.** Serializers for all formats, loss reports, standalone HTML and print | Every example converts and parses back to the same model, minus reported losses |
+| 9 | **Convert, VTODO, Mermaid.** *(Done.)* Serializers for all formats, loss reports, standalone HTML and print | Every example converts and parses back to the same model, minus reported losses |
 | 10 | **Optional AI, polish.** Ask panel, accessibility pass, final gallery covers | Reviewed on phone and desktop |
 
 The gallery grows from phase 2. The app is useful from phase 3, and phases 5–7

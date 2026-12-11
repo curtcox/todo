@@ -17,7 +17,7 @@ at its default), or a document with these settings under `todo`:
 
 | Setting | Values | Meaning |
 | --- | --- | --- |
-| `format` | `auto`, `tasklines`, `gfm`, `obsidian`, `todotxt`, `org`, `taskpaper`, `xit` | The list's format; `auto` detects it |
+| `format` | `auto`, `tasklines`, `gfm`, `obsidian`, `todotxt`, `org`, `taskpaper`, `xit`, `ical`, `mermaid` | The list's format; `auto` detects it |
 | `layout` | `outline`, `board`, `agenda`, `calendar`, `gantt`, `graph`, `capabilities`, `workload`, `progress` | How it is drawn |
 | `show` | `all`, `todo`, `done` | Which tasks are shown |
 | `today` | `YYYY-MM-DD` or `null` | The date to treat as today; `null` is the real one |
