@@ -39,6 +39,10 @@ progress { accent-color: var(--td-accent); height: .6rem; width: 5rem; vertical-
 @media (pointer: coarse), (max-width: 767px) { .td-goto { min-height: 44px; width: 44px; } .td-tick { width: 1.5rem; height: 1.5rem; } }
 .td-chips { display: inline-flex; flex-wrap: wrap; gap: 3px 4px; }
 .td-chip { font-size: .75rem; line-height: 1.5; padding: 0 7px; border-radius: 9px; background: color-mix(in srgb, var(--td-ink) 8%, transparent); overflow-wrap: anywhere; }
+button.td-due { min-height: 0; border: 0; font-size: .75rem; text-decoration: underline dotted; text-underline-offset: 2px; }
+.td-due.is-unset { background: none; color: var(--td-soft); opacity: 0; }
+.td-row:hover .is-unset, .td-card:hover .is-unset, .td-due.is-unset:focus-visible { opacity: 1; }
+@media (pointer: coarse), (max-width: 767px) { button.td-due { min-height: 44px; padding: 0 10px; } .td-due.is-unset { opacity: .7; } }
 .td-chip.is-blocked { background: color-mix(in srgb, #c07a00 26%, transparent); }
 .td-chip.is-active { background: color-mix(in srgb, #2f6fd0 24%, transparent); }
 .td-chip.is-overdue { background: color-mix(in srgb, #c62f22 24%, transparent); font-weight: 600; }

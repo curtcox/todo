@@ -37,6 +37,6 @@ test('rejects invalid documents visibly', () => {
     assert.throws(() => normalize(bad), Error, JSON.stringify(bad));
 });
 test('auto resolves to a registered format', () => {
-  assert.equal(resolveFormat('auto', '- [ ] x'), 'tasklines');
-  assert.equal(formatOf('auto', ''), FORMATS[0]);
+  assert.equal(resolveFormat('auto', '- [ ] x'), 'gfm');
+  assert.equal(formatOf('auto', '').id, 'tasklines');
 });

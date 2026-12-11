@@ -39,7 +39,7 @@ export const pictures = item => item.images.length ? h('span', { className: 'td-
 // The tick box. Cancelled tasks have none to tick.
 export function tick(task) {
   const box = h('input', { type: 'checkbox', className: 'td-tick', 'aria-label': `Done: ${task.title}`, dataset: { tick: task.id } });
-  box.checked = task.status === 'done'; box.indeterminate = task.status === 'active'; box.disabled = true;
+  box.checked = task.status === 'done'; box.indeterminate = task.status === 'active'; box.disabled = task.state === 'cancelled';
   return box;
 }
 export function blockerText(blocker, view) {
@@ -51,12 +51,14 @@ export function blockerText(blocker, view) {
     default: return `someone or something that gives ${blocker.capability}`;
   }
 }
+// Opens the due date picker.
+const dueButton = (task, view) => h('button', { type: 'button', className: `td-chip td-due${task.due ? '' : ' is-unset'}`, dataset: { due: task.id }, 'aria-label': `${task.due ? `Due ${task.due}, change` : 'Set'} due date of ${task.title}` }, task.due ? ['due ', time(task.due, view.today)] : '+ due');
 const chip = (kind, ...content) => h('span', { className: `td-chip is-${kind}` }, content);
 export function chips(task, view, { state = true } = {}) {
   const closed = isClosed(task), list = [];
   if (state && task.state !== 'ready' && task.state !== 'done') list.push(chip(task.state, STATES[task.state]));
   if (task.overdue) list.push(chip('overdue', 'Overdue'));
-  if (task.due) list.push(chip('due', 'due ', time(task.due, view.today)));
+  if (task.due || !closed) list.push(dueButton(task, view));
   if (task.done) list.push(chip('date', 'done ', time(task.done, view.today)));
   if (!closed && task.start && task.start > view.today) list.push(chip('date', 'starts ', time(task.start, view.today)));
   if (task.priority) list.push(chip('priority', `${task.priority} priority`));
@@ -65,7 +67,7 @@ export function chips(task, view, { state = true } = {}) {
   for (const name of task.assignees) list.push(chip('who', `@${name}`));
   for (const name of task.needs) if (!closed) list.push(chip('needs', `needs ${name}`));
   for (const name of task.gives) list.push(chip('gives', `gives ${name}`));
-  for (const name of task.tags) list.push(chip('tag', `#${name}`));
+  for (const name of task.tags) list.push(chip('tag', /^[+@]/.test(name) ? name : `#${name}`));
   return list.length ? h('span', { className: 'td-chips' }, list) : null;
 }
 export const waiting = (task, view) => task.blockers.length ? h('p', { className: 'td-waiting' }, 'Waiting for ', task.blockers.map(item => blockerText(item, view)).join('; ')) : null;

@@ -21,8 +21,8 @@ export const examples = [
 - [ ] Run the cable after:base needs:wiring gives:power who:ana est:4h
 - [ ] Install the saw needs:power ${picture('Table saw', 'saw.svg')}
 `) },
-  { id: 'tasklines-basic', title: 'A plain checklist', tags: ['tasklines', 'basic'], useCases: ['keep a simple checklist', 'share a packing list'], cover: 'covers/tasklines-basic.png',
-    description: 'An ordinary Markdown checklist is already a todo list.',
+  { id: 'gfm-basic', title: 'A plain checklist', tags: ['github', 'basic'], useCases: ['keep a simple checklist', 'share a packing list'], cover: 'covers/gfm-basic.png',
+    description: 'An ordinary Markdown checklist, as on GitHub, is already a todo list.',
     document: doc(`# Weekend trip
 
 - [x] Book the cabin
@@ -41,5 +41,42 @@ export const examples = [
 - [ ] Crew in a club race needs:crewing
 - [ ] Skipper course needs:crewing gives:skippering due:2027-07-03
 - [ ] Charter a boat for a week needs:skippering start:2027-08-07
+`) },
+  { id: 'gfm-workshop', title: 'Garden workshop, as a GitHub checklist', tags: ['github', 'same plan'], useCases: ['keep a plan in a GitHub issue'], cover: 'covers/gfm-workshop.png',
+    description: 'The workshop plan as a GitHub checklist. Extra fields at the ends of lines add names and dependencies.',
+    document: doc(`# Garden workshop
+
+- [x] Choose the site id:site
+- [ ] Lay the foundation id:base after:site due:2027-03-14
+  - [x] Level the ground
+  - [ ] Pour the slab ${picture('Slab plan', 'slab.svg')}
+- [ ] Order the timber id:timber due:2027-03-01
+- [ ] Frame the walls after:base,timber
+- [ ] Run the cable id:cable after:base
+- [ ] Install the saw after:cable
+`) },
+  { id: 'obsidian-workshop', title: 'Garden workshop, in Obsidian Tasks', tags: ['obsidian', 'same plan'], useCases: ['view tasks from an Obsidian vault'], cover: 'covers/obsidian-workshop.png',
+    description: 'The workshop plan in the Obsidian Tasks plugin’s emoji fields.',
+    document: doc(`# Garden workshop
+
+- [x] Choose the site 🆔 site ✅ 2027-02-20
+- [ ] Lay the foundation 🆔 base ⛔ site 📅 2027-03-14
+  - [x] Level the ground ✅ 2027-02-27
+  - [ ] Pour the slab ${picture('Slab plan', 'slab.svg')}
+- [/] Order the timber 🆔 timber ⏫ 📅 2027-03-01
+- [ ] Frame the walls ⛔ base,timber
+- [ ] Run the cable 🆔 cable ⛔ base
+- [ ] Install the saw ⛔ cable
+`) },
+  { id: 'todotxt-workshop', title: 'Garden workshop, in todo.txt', tags: ['todo.txt', 'same plan'], useCases: ['view a todo.txt or topydo file'], cover: 'covers/todotxt-workshop.png',
+    description: 'The workshop plan in todo.txt, with topydo’s tags for parts and this app’s for dependencies.',
+    document: doc(`x 2027-02-20 2027-02-01 Choose the site +workshop id:site
+Lay the foundation +workshop id:base after:site due:2027-03-14
+x 2027-02-27 2027-02-01 Level the ground +workshop p:base
+Pour the slab +workshop p:base img:https://curtcox.github.io/todo/images/slab.svg
+(A) Order the timber +workshop @phone id:timber due:2027-03-01
+Frame the walls +workshop after:base,timber
+Run the cable +workshop id:cable after:base
+Install the saw +workshop after:cable
 `) },
 ];

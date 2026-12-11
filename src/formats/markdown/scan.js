@@ -21,7 +21,7 @@ export function scan(src) {
       const indent = width(item[1]);
       while (stack.length && indent < stack.at(-1).indent + 2) stack.pop();
       const at = item[0].length - item[4].length;
-      const block = { type: 'item', line, endLine: line, indent, parent: stack.at(-1) ?? null, text: item[4], from: from + at, to: from + text.length };
+      const block = { type: 'item', line, endLine: line, indent, parent: stack.at(-1) ?? null, text: item[4], from: from + at, to: from + text.trimEnd().length };
       for (const open of stack) open.endLine = line;
       stack.push(block); blocks.push(block); return;
     }

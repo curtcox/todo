@@ -150,3 +150,36 @@ test('pictures load without a referrer, and broken ones are marked', async ({ pa
   await expect.poll(() => page.locator('.td-picture[alt=good]').evaluate(node => node.naturalWidth)).toBe(9);
   expect(seen.length).toBe(2); expect(seen.every(value => value === undefined)).toBe(true);
 });
+test('ticking and dating tasks edits the source, undoably', async ({ page }) => {
+  await open(page, { src: '- [ ] One ^a\n- [ ] Two\n', todo: { today: '2027-03-05' } }, 'tasks');
+  const box = page.getByRole('checkbox', { name: 'Done: One' });
+  await box.check();
+  await expect.poll(() => getSource(page)).toBe('- [x] One ^a done:2027-03-05\n- [ ] Two\n');
+  await expect(page.locator('#todo-view')).toContainText('1 of 2 done');
+  await page.getByRole('button', { name: 'Set due date of Two' }).click();
+  await page.locator('#due-date').fill('2027-03-09'); await page.locator('#due-set').click();
+  await expect.poll(() => getSource(page)).toBe('- [x] One ^a done:2027-03-05\n- [ ] Two due:2027-03-09\n');
+  await page.getByRole('button', { name: /change due date of Two/ }).click();
+  await page.locator('#due-clear').click();
+  await expect.poll(() => getSource(page)).toBe('- [x] One ^a done:2027-03-05\n- [ ] Two\n');
+  await box.uncheck();
+  await expect.poll(() => getSource(page)).toBe('- [ ] One ^a\n- [ ] Two\n');
+  // Each edit is one undo step.
+  const undo = () => page.locator('#source').evaluate(node => node.todoEditor.editor.undo());
+  await undo(); expect(await getSource(page)).toBe('- [x] One ^a done:2027-03-05\n- [ ] Two\n');
+  await undo(); expect(await getSource(page)).toBe('- [x] One ^a done:2027-03-05\n- [ ] Two due:2027-03-09\n');
+});
+test('a refused edit says why and leaves the list alone', async ({ page }) => {
+  await open(page, { src: '- [ ] Bins every:1w' }, 'tasks');
+  const box = page.getByRole('checkbox', { name: 'Done: Bins' });
+  await box.click();
+  await expect(page.locator('#app-status')).toContainText('Repeating tasks');
+  await expect(box).not.toBeChecked(); expect(await getSource(page)).toBe('- [ ] Bins every:1w');
+});
+test('the format can be chosen', async ({ page }, info) => {
+  await open(page, { src: 'x 2027-01-01 Old\nNew +thing' });
+  await expect(page.locator('#todo-view')).toHaveAttribute('data-format', 'todotxt');
+  if (isPhone(info)) await tab(page, 'Source').click();
+  await page.locator('#format').selectOption('gfm');
+  await expect(page.locator('#todo-view')).toHaveAttribute('data-format', 'gfm');
+});

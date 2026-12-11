@@ -8,7 +8,10 @@ and `vendor/fragment-kit-v0.8.1/docs/contracts.md`.
 - `src/app.js` wires the kit shell, URL state, views, sharing, HashBin, library.
 - `src/document.js` is the document schema: `{ src, todo: { format, layout, show, today, weekStart } }`.
   Unknown settings are rejected, never dropped.
-- `src/formats/registry.js` owns format metadata and detection.
+- `src/formats/registry.js` owns format metadata and detection. A format also needs a
+  parser, an entry in `editors.js`, a mode in `src/editor/modes.js`, a guide in
+  `docs/formats/`, and examples named `<format>-…`.
+- `src/edit/` makes quick edits. Its re-read check must never be weakened.
 - `src/pipeline.js` turns a document into a plain-data model: a parser
   (`src/formats/parsers.js`), then `src/model/task.js`, then `src/analyze/`. It runs in
   `src/workers/todo.worker.js` through `src/worker-client.js`. All of it is DOM-free.

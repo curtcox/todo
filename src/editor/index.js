@@ -36,6 +36,13 @@ function aceEditor(host, ace, { label, onInput }) {
     },
     // One undoable edit that replaces the whole text.
     replace(text) { const range = session().getDocument().getAllLines().length; editor.session.replace(new (ace.require('ace/range').Range)(0, 0, range, 0), text); editor.clearSelection(); editor.moveCursorTo(0, 0); editor.scrollToLine(0, false, false); },
+    // One undoable edit of part of the text, by offset.
+    splice({ from, to, text }) {
+      const doc = session().getDocument(), Range = ace.require('ace/range').Range;
+      session().markUndoGroup();
+      session().replace(Range.fromPoints(doc.indexToPosition(from, 0), doc.indexToPosition(to, 0)), text);
+      session().markUndoGroup();
+    },
     setFormat(id) { session().setMode(modes[id] ?? modes.text); },
     setDiagnostics(list) {
       session().setAnnotations(list.filter(item => Number.isInteger(item.line) && item.line >= 1)
@@ -72,6 +79,14 @@ function textareaEditor(host, { label, onInput }) {
       try { undoable = document.execCommand('insertText', false, text); } catch { undoable = false; }
       if (!undoable || textarea.value !== text) { textarea.value = text; onInput(); }
       textarea.setSelectionRange(0, 0); textarea.scrollTop = 0;
+    },
+    splice({ from, to, text }) {
+      const want = textarea.value.slice(0, from) + text + textarea.value.slice(to), back = document.activeElement;
+      textarea.focus({ preventScroll: true }); textarea.setSelectionRange(from, to);
+      let undoable = false;
+      try { undoable = document.execCommand(text ? 'insertText' : 'delete', false, text); } catch { undoable = false; }
+      if (!undoable || textarea.value !== want) { textarea.value = want; onInput(); }
+      back?.focus?.({ preventScroll: true });
     },
     setFormat() {}, setDiagnostics() {},
     selectLines(line, endLine = line) {

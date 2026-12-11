@@ -19,7 +19,20 @@ export const RULES = {
     ],
     fence: [{ token: 'comment', regex: '^\\s*(?:```|~~~)\\s*$', next: 'start' }, { defaultToken: 'comment' }],
   },
+  todotxt: {
+    start: [
+      { token: 'comment', regex: '^x .*$' },
+      { token: 'keyword', regex: String.raw`^\([A-Z]\)(?=\s)` },
+      { token: 'markup.underline', regex: String.raw`https?:\/\/\S+` },
+      { token: 'constant.numeric', regex: String.raw`\b(?:due|t|start|est|rec|created|pri):\S+|\b\d{4}-\d\d-\d\d\b` },
+      { token: 'variable', regex: String.raw`\b(?:after|needs|gives|who|id|p|img):\S+` },
+      { token: 'string', regex: String.raw`(?<=\s)[+@]\S+` },
+      { defaultToken: 'text' },
+    ],
+  },
 };
+// GitHub and Obsidian lists share Tasklines' highlighting.
+RULES.gfm = RULES.obsidian = RULES.tasklines;
 // Ace modes for each format, plus plain text for unknown ones.
 export function createModes(ace) {
   const { Mode: TextMode } = ace.require('ace/mode/text');

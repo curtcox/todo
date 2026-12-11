@@ -8,7 +8,7 @@ It is built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
 and follows its [PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
 
-Status: **phases 1–2 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
+Status: **phases 1–4 built**, live at <https://curtcox.github.io/todo/>. Owner decisions and open questions are in §11.
 
 ## 1. Goals
 
@@ -274,8 +274,8 @@ Firefox, WebKit) passing.
 | --- | --- | --- |
 | 1 | **Scaffold.** *(Done.)* Kit shell, all §8 features except AI, CI and Pages deployment; MIT license; `AGENTS.md`; Tasklines syntax settled | A plain-text document opens, shares, saves and works offline on the live site |
 | 2 | **First slice.** *(Done.)* Task model, Tasklines parser, state analysis, Outline and Board, images | The §5 example renders correctly, with its images and blocked states |
-| 3 | **Quick edits.** Check off and change due dates | Edits undo in one step, and unsafe ones are refused |
-| 4 | **Wave 1 formats.** GFM, Obsidian, todo.txt, each with edits, guide, examples, Ace mode | The same plan in all four formats gives the same model, for the fields each supports |
+| 3 | **Quick edits.** *(Done.)* Check off and change due dates | Edits undo in one step, and unsafe ones are refused |
+| 4 | **Wave 1 formats.** *(Done.)* GFM, Obsidian, todo.txt, each with edits, guide, examples, Ace mode | The same plan in all four formats gives the same model, for the fields each supports |
 | 5 | **Dates.** Agenda, Calendar, Progress | Every wave 1 example renders in each |
 | 6 | **Dependencies.** Graph and Gantt | Cycles, long chains and 200 tasks stay legible and under the worker deadline |
 | 7 | **People.** Capabilities and Workload, with warnings | Each §3 warning has a test and an example |
