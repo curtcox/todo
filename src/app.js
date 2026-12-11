@@ -1,0 +1,173 @@
+import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderScheduler, HashBinStore,
+  HashBinPanel, createShareDialog, createQrDialog, OfflineClient, download, element,
+  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel } from '../vendor/fragment-kit-v0.8.1/src/index.js';
+import { config, type, urlState, VIEWS } from './config.js';
+import { examples } from './examples.js';
+import { formatOf } from './formats/registry.js';
+import { renderView } from './render.js';
+import { createEditor } from './editor/index.js';
+
+const diagnostics = createDiagnosticsCollector();
+let tabs, feedback;
+
+const source = createEditor(document.getElementById('source'), { onInput: () => changed() });
+const view = document.getElementById('todo-view'), status = document.getElementById('app-status');
+const workspace = document.getElementById('workspace');
+let current = type.normalize(examples[0].document);
+const snapshot = () => type.normalize({ src: source.value, todo: current.todo });
+const fingerprint = () => JSON.stringify(snapshot());
+let savedQR = null, pendingQrSave = false;
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void workspace.requestFullscreen?.().catch(error => { status.textContent = error.message; });
+}
+const shell = createShell({ config, actions: [
+  { label: 'Share', id: 'share-open', onClick: () => share.open() },
+  { label: 'QR code', id: 'qr-open', onClick: () => qr.open(savedQR?.fingerprint === fingerprint() ? savedQR.href : urlState.build(snapshot()).href) },
+  { label: 'Full screen', id: 'fullscreen-toggle', extra: true, onClick: toggleFullscreen },
+] });
+// Downloads stay under More at every width so the toolbar fits on one line.
+for (const [label, id, save] of [
+  ['Download source', 'download-source', doc => { const file = formatOf(doc.todo.format, doc.src); download(new Blob([doc.src], { type: file.mime }), `todo.${file.extensions[0]}`); }],
+  ['Download document', 'download-document', doc => download(new Blob([urlState.documents.serialize(doc)], { type: 'application/json' }), 'todo.json')],
+]) {
+  const button = element('button', label, { type: 'button', id });
+  button.onclick = () => save(snapshot());
+  shell.drawer.body.append(button);
+}
+const drafts = new LocalDrafts({ storage: createStorage({ prefix: config.storagePrefix }), key: 'document' });
+const scheduler = new RenderScheduler({ delay: 120,
+  render: doc => ({ src: doc.src, format: formatOf(doc.todo.format, doc.src).id }),
+  onResult: model => { source.setFormat(model.format); renderView(model, view); },
+  onStatus: (state, detail) => {
+    view.setAttribute('aria-busy', String(state === 'waiting' || state === 'rendering'));
+    if (state === 'error') view.replaceChildren(element('p', detail?.message ?? String(detail), { className: 'td-error', role: 'alert' }));
+  } });
+let loadRevision = 0, lastNavigationEvent = location.href;
+function apply(doc, cid) {
+  current = type.normalize(doc);
+  source.setValue(current.src);
+  scheduler.schedule(current, {}, true); drafts.opened();
+  if (cid) {
+    const href = urlState.link(location.href, cid);
+    history.replaceState(null, '', href); savedQR = { fingerprint: fingerprint(), href };
+  }
+}
+const store = new HashBinStore({ config, type });
+let libraryPanel = null;
+const hashbin = new HashBinPanel({ store, urlState, getSnapshot: snapshot, getFingerprint: fingerprint, container: shell.drawer.body,
+  onLoad: async (doc, cid) => { ++loadRevision; urlState.cancel(); apply(doc, cid); await libraryPanel?.opened(doc, { kind: 'cid', source: cid }); },
+  onDetached: result => { void libraryPanel?.published(result); void feedback?.published(result); },
+  onSaved: (cid, savedFingerprint, href) => {
+    urlState.cancel();
+    history.replaceState(null, '', href); savedQR = { fingerprint: savedFingerprint, href }; qr.setLink(href);
+    if (pendingQrSave) { pendingQrSave = false; hashbin.dialog.close(); qr.open(href); }
+  } });
+const library = await openLibrary({ config, type }).catch(error => { status.textContent = error.message; return null; });
+const reopen = doc => { ++loadRevision; hashbin.cancelLoad(); urlState.cancel(); apply(doc); history.replaceState(null, '', urlState.build(doc, { view: currentView() }).href); };
+if (library) libraryPanel = createLibraryPanel({ library, store, urlState, getSnapshot: snapshot, getFingerprint: fingerprint, shell, drafts, onLoad: reopen });
+const share = createShareDialog({ urlState, getSnapshot: snapshot, onSave: () => hashbin.openSave() });
+const qr = createQrDialog({ config, urlState, onLoad: outcome => outcome.kind === 'cid' ? hashbin.load(outcome.cid) : navigate(outcome.href),
+  onSave: () => { pendingQrSave = true; qr.dialog.close(); void hashbin.openSave(); } });
+hashbin.dialog.addEventListener('close', () => { pendingQrSave = false; });
+drafts.mount(shell.drawer.body, doc => { reopen(doc); status.textContent = 'Saved work restored.'; void libraryPanel?.opened(doc, { record: false }); });
+
+function changed() {
+  lastNavigationEvent = null;
+  ++loadRevision; hashbin.cancelLoad(); libraryPanel?.changed();
+  try { current = snapshot(); } catch (error) { status.textContent = error.message; return; }
+  status.textContent = '';
+  scheduler.schedule(current); urlState.write(current, { view: currentView() });
+  const saved = drafts.attempt(current, true); shell.draftStatus.textContent = saved ? 'Draft saved on this device' : 'Draft could not be saved';
+}
+// The `view` query flag names the panel that fills the workspace: split, source
+// or tasks. It is presentation, so it travels in the URL but not the document.
+const panelViews = ['source', 'tasks'];
+function currentView() {
+  const selected = tabs?.getView();
+  return selected === undefined ? undefined : selected === 'split' ? undefined : panelViews[selected];
+}
+function showView(name) {
+  if (!tabs || !VIEWS.includes(name ?? 'split')) return;
+  const index = panelViews.indexOf(name);
+  if (index >= 0) tabs.select(index); else tabs.select('split');
+}
+let viewsReady = false; // tabs report a view on mount, before the link's own view is read
+function recordView(index) {
+  if (!viewsReady) return;
+  const url = new URL(location.href), name = index === -1 ? null : panelViews[index];
+  if (name) url.searchParams.set('view', name); else url.searchParams.delete('view');
+  if (url.href !== location.href) { history.replaceState(history.state, '', url.href); lastNavigationEvent = location.href; }
+}
+
+async function navigate(href = location.href) {
+  const revision = ++loadRevision; urlState.cancel(); hashbin.cancelLoad(); libraryPanel?.cancelLoad(); scheduler.cancel();
+  status.textContent = '';
+  try {
+    const intent = urlState.parse(href);
+    if (intent.kind === 'publish') {
+      const result = await hashbin.published(intent.hash);
+      if (result?.snapshot && result.error) history.replaceState(null, '', urlState.build(result.snapshot).href);
+      return;
+    }
+    if (intent.kind === 'report') {
+      apply(examples[0].document, null);
+      void libraryPanel?.opened(examples[0].document, { record: false });
+      feedback?.openViewer(intent.cid);
+      return;
+    }
+    let doc;
+    if (intent.kind === 'cid') doc = await store.load(intent.cid);
+    else if (intent.kind === 'example') {
+      const example = examples.find(value => value.id === intent.id);
+      if (!example) throw new Error('This example could not be found.');
+      doc = example.document;
+    } else doc = intent.doc ?? examples[0].document;
+    if (revision !== loadRevision) return;
+    apply(doc, intent.kind === 'cid' ? intent.cid : null);
+    if (intent.view) showView(intent.view);
+    if (intent.kind === 'cid') void libraryPanel?.opened(doc, { kind: 'cid', source: intent.cid });
+    else if (intent.doc) void libraryPanel?.opened(doc, { kind: 'link' });
+    else void libraryPanel?.opened(doc, { record: false });
+    if (intent.kind === 'example') history.replaceState(null, '', urlState.build(doc, { run: intent.run, view: intent.view }).href);
+    else if (href !== location.href) {
+      const incoming = new URL(href), here = new URL(location.href);
+      // Canonical/recovery QR links load in place even on the other deployment.
+      here.search = incoming.search; here.hash = incoming.hash;
+      history.replaceState(null, '', here.href);
+    }
+  } catch (error) { if (revision === loadRevision) status.textContent = error.message; }
+}
+
+const panels = [{ label: 'Source', panel: document.getElementById('editor-panel') }, { label: 'Tasks', panel: document.getElementById('preview-panel') }];
+tabs = mountMobileTabs({ desktop: true, panels, container: workspace, onChange: recordView });
+
+const offline = new OfflineClient({ onStatus: result => { shell.offlineStatus.textContent = result.ready ? 'Available offline' : result.unsupported ? 'Offline setup unavailable in this browser' : result.error ?? 'Offline copy incomplete'; }, onUpdate: () => { update.hidden = false; } });
+feedback = createFeedbackPanel({
+  config, type, urlState, store, collector: diagnostics,
+  getSnapshot: snapshot,
+  getExtra: () => ({ loadRevision, ...current.todo, view: currentView() ?? 'split' }),
+  appVersion: 'todo-0.1.0',
+  shell, autoOpenReport: false, onOpenDocument: reopen,
+});
+const repair = element('button', 'Repair offline copy', { type: 'button', id: 'offline-repair' });
+repair.onclick = () => offline.repair().catch(error => { status.textContent = error.message; });
+const update = element('button', 'Update and reload', { type: 'button', id: 'offline-update' }); update.hidden = true;
+update.onclick = () => { drafts.attempt(snapshot()); navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); offline.activateUpdate(); };
+shell.drawer.body.append(repair, update);
+
+function navigateFromEvent(event) {
+  // WebKit emits both popstate and hashchange for a fragment navigation. Consume
+  // a one-use Publish callback once, and ignore events for URLs already replaced.
+  if (event.type === 'hashchange' && event.newURL !== location.href) return;
+  if (lastNavigationEvent === location.href) return;
+  lastNavigationEvent = location.href;
+  void navigate();
+}
+window.addEventListener('hashchange', navigateFromEvent);
+window.addEventListener('popstate', navigateFromEvent);
+await navigate();
+viewsReady = true; recordView(tabs.getView() === 'split' ? -1 : tabs.getView());
+document.body.dataset.ready = 'true';
+void offline.init().catch(error => { shell.offlineStatus.textContent = error.message; });

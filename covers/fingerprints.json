@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "src/app.js": "09ac4ed8719249fa5d5b61e1cec5d2df3f78c914df444092ecdce60ac283b27b",
+    "src/style.css": "5a8e68c80030f841c66a40c1e625320494982a1a526a6cd9b8a83b47c3637c87",
+    "src/config.js": "27bffb98da01d2a72a1dcff92d3924b3062192668597fa6b3f235512945bb9aa",
+    "src/examples.js": "2ad72fb9cae3c86efc2159c94ee088da24d657c3b99d52bc2580706cb9bafd8c",
+    "src/document.js": "7c25b80fc9030ed1b49fb6af6dd32b3aca87db15b621f7c8f5fdcc856b760e17",
+    "src/formats/registry.js": "c182e897c4d9bca2803c97b84029a9446f1b970bcbd61a3d18f763b3bbe06db1",
+    "src/render.js": "133954da86c71d383309daa20d7090452b5975fce32f231598f6e1144822f39b"
+  },
+  "renderer": "48068a22b87b060e56248664ed26a71e2e83036780eba86156c6e36b76da85f2",
+  "examples": {
+    "tasklines-workshop": {
+      "document": "14954b4e1ccb6cacbdc5d12ec43dcd64d195518a41aa6998418f71b38caf2b39",
+      "cover": "d215928b496f20a65d5f580a67aa6ba0d1fbf9e7c424d143a6d1d3409a887a41"
+    },
+    "tasklines-basic": {
+      "document": "a5cde5114607100ba0d8c301cc6ddd27b1ea18d7e21cb2f8aa322ffe003086b5",
+      "cover": "68168284d4c9b54daf43eab4b8a950a06a01e9348c36a16563d97be8426b8158"
+    },
+    "tasklines-learning": {
+      "document": "adcf56edce3b9d4741795780e5809207051c8fc5c329728ff7e6397008183d7c",
+      "cover": "a2d6e5728325364f5b14db158c95e79ad26e51793068bd523481d52da454f1d7"
+    }
+  }
+}

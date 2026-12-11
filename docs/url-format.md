@@ -1,0 +1,27 @@
+# Links
+
+A Todo link carries the whole list. Nothing is stored on a server unless you
+choose **Save** to HashBin.
+
+| Form | Meaning |
+| --- | --- |
+| `#v1.<payload>` | The document, compressed with lz-string. Made by the app. |
+| `#<CID>` | A document saved to HashBin, checked against its content ID. |
+| `?example=<id>` | A gallery example; the address then becomes its `#v1.` link. |
+| `?view=source` / `?view=tasks` | Show one panel. Without it, both (Split). |
+
+A bad link shows an error and leaves the current list alone.
+
+The payload is either the source text as a JSON string (when every setting is
+at its default), or a document with these settings under `todo`:
+
+| Setting | Values | Meaning |
+| --- | --- | --- |
+| `format` | `auto`, `tasklines` | The list's format; `auto` detects it |
+| `layout` | `outline` | How it is drawn |
+| `show` | `all`, `todo`, `done` | Which tasks are shown |
+| `today` | `YYYY-MM-DD` or `null` | The date to treat as today; `null` is the real one |
+| `weekStart` | `1` (Monday), `0` (Sunday) | First day of the week |
+
+`layout`, `show`, `today` and `weekStart` are stored now and take effect as the
+views that use them arrive.
