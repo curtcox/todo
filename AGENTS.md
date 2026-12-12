@@ -41,6 +41,31 @@ Run `npm test`, `npm run check`, `npm run test:browser` and `npm run test:contra
 after changes, and report which browsers ran. Run `npm run gallery` then
 `npm run offline` when their inputs change.
 
+## Work tracking
+
+Work that outlives a session is tracked in [TASKS.md](TASKS.md), a Tasklines list. The
+reasons are in [docs/agent-tracking.md](docs/agent-tracking.md). Use the command line
+(`node scripts/tasklines.mjs`, below as `tl`) instead of editing the list by hand when
+it can make the change: its edits are read back and refused if anything else would change.
+
+1. At the start, `tl next --who claude` lists what you can do (a hook prints it). `tl show REF`
+   explains a task.
+2. Before working on a listed task, claim it: `tl start REF --who claude`. Commit the
+   claim on its own.
+3. Add a note for the next session only when there is something it needs:
+   `tl note REF "…"`, one line.
+4. Finish with evidence, in the commit with the work: `tl done REF --note "…"`. Or give it
+   back with a reason: `tl release REF --who claude --note "…"`. Name the task's `^id` in
+   the commit message.
+5. New work found along the way: `tl add "Title" [fields]`, with `after:` or `needs:` if
+   it waits on something. Don't start it unless asked.
+
+- Never tick a task assigned to someone else, or tagged `#external`; add a note instead.
+- Never use `--force` to get past a refusal without saying why in a note.
+- Steps within one session stay in the session's own todo list, not here.
+- Never put secrets in the list. Name what is needed: `needs:"npm token"`.
+- `npm run check` runs `tl check --strict`, so the list must stay free of warnings.
+
 ## Deviations
 
 From the 256t principles:

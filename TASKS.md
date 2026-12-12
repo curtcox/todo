@@ -1,0 +1,45 @@
+# Todo: work
+
+The work list for this repository, in [Tasklines](docs/formats/tasklines.md).
+Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
+`node scripts/tasklines.mjs check --strict`.
+
+- @curt Owner can:decide,review,release,secrets
+- @claude Coding agent can:js,tests,docs
+- @fragment-kit The kit this app is built on, from its own repository
+
+## Tracking agent work
+
+- [x] Evaluate Tasklines for agent work ^evaluate done:2026-12-11
+  See docs/agent-tracking.md.
+- [x] Warn on misspelled and hidden fields ^near-miss after:evaluate done:2026-12-11
+- [x] Add the check command ^check after:evaluate done:2026-12-11
+- [x] Add next and show ^next after:check done:2026-12-11
+- [x] Add verified edit commands ^edits after:next done:2026-12-11
+- [x] Adopt TASKS.md, the agent rules and hooks here ^adopt after:edits who:claude done:2026-12-11
+  TASKS.md, AGENTS.md Work tracking, .claude/settings.json hooks (SessionStart next, PostToolUse check), npm run check runs check --strict; hooks pipe-tested, all checks pass
+- [ ] Review the agent rules after a few weeks of use ^review after:adopt needs:decide who:curt
+  Did claims, notes and evidence help? What was edited by hand, and why?
+- [ ] Decide on a ref: field for issue, PR and commit links ^ref-field after:review needs:decide who:curt
+- [ ] Decide whether cross-file names are needed ^cross-file after:review needs:decide who:curt
+- [ ] Decide where the command line lives ^cli-home needs:decide who:curt
+  Here, run from a checkout, or a package other repositories can install.
+- [ ] Near-miss warnings for todo.txt fields ^todotxt-near-miss needs:js
+  todo.txt uses the same key:value words but its own reader.
+- [ ] List repeating tasks that are due again in next ^repeat-due needs:js
+  A task with every: whose last done: is older than its interval.
+- [ ] A link command that opens a list in the app ^link-command needs:js
+  Prints a #v1. link with a chosen layout; see docs/url-format.md.
+
+## Formats and testing
+
+- [ ] Confirm which reference tools can run headlessly in CI ^reference-tools needs:tests
+  PLAN.md §10: topydo, cmark-gfm, Python icalendar, Mermaid. Emacs already checks Org where installed.
+- [ ] Decide whether to add a TaskJuggler subset ^taskjuggler needs:decide who:curt
+
+## Fragment Kit
+
+- [ ] Fragment Kit supports capability manifests ^kit-manifests who:fragment-kit #external
+  Ticked by whoever notices the release.
+- [ ] Serve a capability manifest ^manifest after:kit-manifests needs:js
+  Clears deviation 7.9.1 in AGENTS.md.

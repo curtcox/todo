@@ -8,7 +8,9 @@ and which additions look worth making.
 
 Nothing here changes the format. Proposals are marked as such. Four of the
 recommendations are built: the near-miss warnings, the `check` command, the
-`next` and `show` queries, and verified edit commands.
+`next` and `show` queries, and verified edit commands. This repository tracks
+its own work this way: [TASKS.md](../TASKS.md), the Work tracking section of
+[AGENTS.md](../AGENTS.md), and the hooks in `.claude/settings.json`.
 
 ## Verdict
 
@@ -37,7 +39,7 @@ are really tracked this way.
 
 | Approach | Worth it? | Cost |
 | --- | --- | --- |
-| Conventions and an agent protocol in `AGENTS.md` | Yes, now | None |
+| Conventions and an agent protocol in `AGENTS.md` | Yes; **adopted here** | None |
 | `check` command, run by CI and by agent hooks | Yes; **built** | Small |
 | Warn on near-miss and swallowed fields, in the parser | Yes; **built** | Small |
 | `next` / `show` queries with JSON output | Yes; **built** | Small |
@@ -242,6 +244,19 @@ Treat each service as a resource, and what it must provide as capabilities:
   visible in the Capabilities view and in `check`.
 - Tag tasks with outside effects (`#external`) so an agent's protocol can treat
   them differently: prepare, never perform, unless told to.
+- Under `check --strict`, a need that nobody provides is a warning, so a
+  strict check fails for as long as a service is not set up. When the wait is
+  expected, make it a task of its own, assigned to the outside party and
+  tagged `#external`, and have the work wait on it with `after:`. The list
+  stays clean, and the wait still shows as blocked work:
+
+  ```markdown
+  - [ ] Fragment Kit supports capability manifests ^kit-manifests who:fragment-kit #external
+  - [ ] Serve a capability manifest ^manifest after:kit-manifests needs:js
+  ```
+
+  Keep bare `needs:` for gaps that should fail the check until someone fixes
+  them.
 - Put dashboards and consoles in notes as links. They are not fetched.
 - `every:` marks recurring chores such as rotation and renewals. Nothing fires;
   a `next` query that lists repeating tasks whose last `done:` is older than
@@ -299,6 +314,9 @@ Run it:
   }
   ```
 
+  This repository's own hooks, in [.claude/settings.json](../.claude/settings.json),
+  read the hook's input and check only when the edited file is `TASKS.md`, and
+  use `$CLAUDE_PROJECT_DIR` because the command line lives here.
 - **Before commit**, as a git hook, for people.
 
 ### 2. Warnings for near-miss and hidden fields
@@ -495,8 +513,9 @@ it says what is missing, not only what comes first.
 
 ## Suggested order
 
-1. Adopt the conventions and protocol in this repository's own `AGENTS.md`, with
-   a `TASKS.md` for its next work. Learn from a few weeks of use.
+1. ~~Adopt the conventions and protocol in this repository's own `AGENTS.md`,
+   with a `TASKS.md` for its next work.~~ Done, with both hooks and
+   `npm run check` running `check --strict`. Learn from a few weeks of use.
 2. ~~Add near-miss warnings to the parser, and the `check` command.~~ Done.
    Add the CI step and Claude Code hook in each repository that adopts a
    `TASKS.md`.
