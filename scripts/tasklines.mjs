@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Command-line tools for task lists kept in repositories. See docs/agent-tracking.md.
 // Each reads files as Todo does, through src/pipeline.js. FILE defaults to TASKS.md.
 //   check [--strict] FILE…   problems as FILE:LINE: severity: message; exits 1 on an
@@ -24,6 +25,7 @@
 // All take --json, --format id and --today YYYY-MM-DD. Bad arguments exit 2; a
 // refused edit or missing task exits 1.
 import fs from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +37,9 @@ import { FORMAT_IDS } from '../src/formats/registry.js';
 import { isDate, localToday, addDays } from '../src/model/dates.js';
 import { interval } from '../src/convert/shared.js';
 
-const USAGE = `Usage: node scripts/tasklines.mjs <command> [options] [FILE]
+// Installed from GitHub (see docs/agent-tracking.md), this runs as `tasklines`.
+const SELF = path.basename(process.argv[1] ?? '') === 'tasklines' ? 'tasklines' : 'node scripts/tasklines.mjs';
+const USAGE = `Usage: ${SELF} <command> [options] [FILE]
   check [--strict] FILE…                          report problems
   next [--who name] [--can a,b] [--limit n] FILE  what can be worked on now
   show REF FILE                                   one task, by ^name or line number
@@ -408,7 +412,9 @@ function report({ results }) {
   return lines.join('\n');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// realpath, because npm runs a package's command through a link to this file.
+const invoked = file => { try { return realpathSync(file); } catch { return path.resolve(file); } };
+if (process.argv[1] && invoked(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try { process.exitCode = await main(process.argv.slice(2)); }
   catch (error) { console.error(error.message); process.exitCode = error instanceof UsageError || error.code?.startsWith('ERR_PARSE_ARGS') ? 2 : 1; }
 }

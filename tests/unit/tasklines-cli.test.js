@@ -236,3 +236,26 @@ test('new names come from the title and never clash', async () => {
   assert.deepEqual(['Write the docs', 'Résumé: update it!', '42 things', '', 'A very long title that keeps going'].map(title => freeName(title, model)),
     ['write-docs-3', 'resume-update-it', 'task-42-things', 'task', 'very-long-title-that']);
 });
+test('the package other repositories install holds every file the command line imports', async () => {
+  const root = path.dirname(path.dirname(SCRIPT));
+  const [{ files }] = JSON.parse((await run('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root })).stdout);
+  const packed = new Set(files.map(file => file.path)), seen = new Set();
+  const walk = async file => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, spec] of (await fs.readFile(file, 'utf8')).matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g)) await walk(path.resolve(path.dirname(file), spec));
+  };
+  await walk(SCRIPT);
+  assert.ok(seen.size > 20);
+  assert.deepEqual([...seen].map(file => path.relative(root, file)).filter(file => !packed.has(file)), []);
+  assert.ok(packed.has('package.json') && packed.has('LICENSE'));
+});
+test('the command line runs through a link named tasklines, as npm installs it', async () => {
+  const dir = await folder({ 'TASKS.md': '- [ ] A ^a\n' }), link = path.join(dir, 'tasklines');
+  await fs.symlink(SCRIPT, link);
+  const { stdout } = await run(process.execPath, [link, 'next'], { cwd: dir });
+  assert.equal(stdout.trim(), 'TASKS.md:1: [ ] A ^a');
+  const usage = await run(process.execPath, [link], { cwd: dir }).catch(error => error);
+  assert.equal(usage.code, 2);
+  assert.match(usage.stderr, /^Usage: tasklines /);
+});

@@ -8,6 +8,18 @@
   "engines": {
     "node": ">=22.12"
   },
+  "bin": {
+    "tasklines": "scripts/tasklines.mjs"
+  },
+  "files": [
+    "scripts/tasklines.mjs",
+    "src/",
+    "vendor/fragment-kit-v*/src/**",
+    "vendor/fragment-kit-v*/vendor/**",
+    "vendor/fragment-kit-v*/LICENSE",
+    "docs/formats/tasklines.md",
+    "docs/agent-tracking.md"
+  ],
   "scripts": {
     "dev": "node vendor/fragment-kit-v0.8.1/tools/serve.mjs --port 4180",
     "test": "node --test tests/unit/*.test.js",
