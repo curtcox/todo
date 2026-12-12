@@ -158,8 +158,8 @@ Each row becomes one task:
 | ID | The name, as written: `^L19`, `^D4`, `^A1`. Names are case-sensitive and must be unique. A row without an ID gets a short name made from its title |
 | Item | The title, unchanged in meaning. Move anything after the first clause into a note |
 | Notes / reference column, and any text after the status symbol | Notes: indented lines under the task, one sentence per line (split at `. `, not at `;`). No note line may start with `- `, or it becomes a part |
-| A row with more cells than the header | Join the extra cells into the notes; check the table by eye, since a stray `\|` makes one |
-| ✅ | `[x]`. Add `done:` only if the row or `git log` gives the date; never guess one |
+| A row with more cells than the header | Look at why. A `\|` inside the text (`<github\|microsoft>`) splits a cell: rejoin the pieces with `\|`. A real extra column: join it into the notes |
+| ✅ | `[x]`. Add `done:` only if the row gives the date (`✅ 2026-11-27`) or `git log` does; never guess one |
 | ✅ but superseded, dropped or "not needed" before it was done | `[-]`, with the reason as a note |
 | ✅ and done, then superseded later | `[x]`; the row's text already says what replaced it |
 | 🚧 | `[/]`. Add `who:` only if the row names who |
@@ -184,6 +184,12 @@ sentences of history, or paragraphs after a table that log one row's progress,
 move verbatim to a file in `todo/` named for the row's topic, under a heading
 that says where they came from. The task keeps a note linking to it, and keeps
 the row's own cell as notes when that is a reasonable length.
+
+Sections of `STATUS.md` that are not work, such as a "What's done" table of
+finished areas and their plans, move to where they are read: an index of
+finished plans belongs in `done/README.md`. Paragraphs after a table that log
+progress move to the task they are about; if their label is ambiguous (another
+repository's row ID, say), say which task you chose in the report.
 
 A part whose work is in another repository (bumping a pin there, adopting
 something there) stays a part here, with a note naming the repository. It shows
@@ -240,12 +246,16 @@ tl next --limit 0
    scripts, tests and code comments. Search for the bare word too
    (`grep -rn STATUS`), since rows are often cited as `STATUS L3`. "Its STATUS
    row" becomes "its task in `TASKS.md`"; "(STATUS L3)" becomes "(task L3)".
-   Leave alone citations of *another* repository's status (`DBA STATUS B17`),
-   vendored code, and names that merely contain the word (`MAX_STATUS_INDEX`).
-   In dated records such as acceptance evidence, change only the line that
-   points at the file.
-3. Replace a script that summarized the old file, such as `npm run status`, with
-   `tl next --limit 0`, and remove the script. If tests read the old file, ask the
+   Leave alone citations of *another* repository's status (`DBA STATUS B17`,
+   `tally STATUS B8`: any name before `STATUS`), vendored code, and names that
+   merely contain the word (`MAX_STATUS_INDEX`). In dated records such as
+   acceptance evidence, change only the line that points at the file. Leave
+   recorded or published media (video scripts, scenes, narration) as they are,
+   and list them in the report. If you script this pass, read its diff: a
+   pattern that is right for one repository's citations is wrong for another's.
+3. Point a command that summarized the old file, such as `npm run status`, at
+   `tasklines next --limit 0`, keeping its name so habits and docs still work,
+   and delete the script it ran. If tests read the old file, ask the
    owner before deleting them.
 4. In plans, replace status kept in the plan ("Status: in progress", a checked-off
    step list) with a link to the task: "Tracked as `^L22` in TASKS.md". Leave the
@@ -389,6 +399,11 @@ equivalent) is what agents are told to run before committing, also add
 
 ## 10. Commit and report
 
+If the repository lands changes through pull requests (its `AGENTS.md` says
+so, or its history is merges of PR branches), do the conversion on a branch,
+say `tasklines`, and in the Work tracking section say claims and ticks go in
+the pull request's branch.
+
 Pull first (`git pull --rebase`); if `AGENTS.md` conflicts, keep both the new
 Work tracking section and whatever others added, and fix any `STATUS` citations
 in what they added. Commit everything in one commit,
@@ -397,8 +412,8 @@ in what they added. Commit everything in one commit,
 Before pushing, look at what a push to that branch starts
 (`grep -n -A3 '^on:' .github/workflows/*.yml`). If it deploys to production, as
 it does in several of these repositories, ask the owner before pushing, even
-though the change is to docs and tooling. Otherwise push if the repository's
-rules say to. After the push, check the Tasks workflow passed.
+though the change is to docs and tooling. On a branch, ask before pushing it
+and opening the pull request. Otherwise push if the repository's rules say to. After the push, check the Tasks workflow passed.
 
 Tell the owner:
 
