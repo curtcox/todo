@@ -122,7 +122,7 @@ Analysis takes the model and `today`, and computes:
 | 2 | [x]it! | Own | All five checkbox states |
 | 3 | iCalendar VTODO | Own, not ical.js: edits need source positions | RELATED-TO, RFC 9253 links, RFC 7953 VAVAILABILITY |
 | 3 | Mermaid Gantt subset | Own | `after`, `done`, `active`, `crit`, sections, milestones |
-| Later | TaskJuggler subset | Own | The best fit for resources and shifts, but a large language |
+| Not planned | TaskJuggler subset | — | Decided 2026-12-12: Tasklines already covers resources and shifts, and TaskJuggler's value is its scheduler, which Todo would not run. Revisit if someone brings a real `.tjp` file |
 
 Taskwarrior and Makefiles inform the model (urgency and state; prerequisite
 syntax) but are not formats here.
