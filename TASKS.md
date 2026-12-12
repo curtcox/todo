@@ -30,7 +30,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] List repeating tasks that are due again in next ^repeat-due needs:js who:claude done:2026-12-11
   A task with every: whose last done: is older than its interval.
   dueAgain() and next/show in scripts/tasklines.mjs; tests in tasklines-cli.test.js; docs in agent-tracking.md and tasklines.md
-- [ ] A link command that opens a list in the app ^link-command needs:js
+- [/] A link command that opens a list in the app ^link-command needs:js who:claude
   Prints a #v1. link with a chosen layout; see docs/url-format.md.
 - [ ] Let done renew a repeating task ^repeat-renew needs:js
   src/edit refuses to tick repeating tasks; for Tasklines, renewing could set done: to today and keep [x].
