@@ -7,6 +7,8 @@
 //                            finished repeating tasks that are due again
 //   show REF FILE            one task: its state, what holds it up, what it holds up.
 //                            REF is a task's name (^id) or a line number
+//   link [--layout l] [--show s] [--view v] [--base URL] FILE
+//                            a link that opens the list in Todo, as the app makes it
 // Edits, each made through src/edit/, which reads the result back and refuses an
 // edit that changes anything but what was asked. An edit that adds errors is refused
 // too, and the file is written only if it has not changed since it was read:
@@ -28,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { buildModel } from '../src/pipeline.js';
 import { editDocument, addTask } from '../src/edit/index.js';
 import { NAME } from '../src/formats/fields.js';
-import { normalize } from '../src/document.js';
+import { normalize, LAYOUTS, SHOW } from '../src/document.js';
 import { FORMAT_IDS } from '../src/formats/registry.js';
 import { isDate, localToday, addDays } from '../src/model/dates.js';
 import { interval } from '../src/convert/shared.js';
@@ -37,6 +39,8 @@ const USAGE = `Usage: node scripts/tasklines.mjs <command> [options] [FILE]
   check [--strict] FILE…                          report problems
   next [--who name] [--can a,b] [--limit n] FILE  what can be worked on now
   show REF FILE                                   one task, by ^name or line number
+  link [--layout l] [--show s] [--view v] [--base URL] FILE
+                                                  a link that opens the list in Todo
   start REF FILE [--who name]                     mark in progress, and assign
   done REF FILE                                   tick, with today's date
   cancel REF FILE                                 mark cancelled
@@ -115,6 +119,23 @@ export function nextTasks(model, { who = null, can = null, limit = 10 } = {}) {
       || a.due.localeCompare(b.due) || a.order - b.order)
     .map(({ task }) => task);
   return limit > 0 ? list.slice(0, limit) : list;
+}
+
+// A link that opens a list in Todo, made by the app's own link writer, so it reads
+// back as the app would read it. The list's format is set as the command line reads
+// it; today is pinned only when asked, otherwise the app uses the real date.
+export async function linkFor(file, { format, today = null, layout, show, view, base } = {}) {
+  const { config, urlState, VIEWS } = await import('../src/config.js');
+  const choose = (value, values, what) => { if (value !== undefined && !values.includes(value)) throw new UsageError(`Unknown ${what} “${value}”. Use one of: ${values.join(', ')}.`); };
+  choose(layout, LAYOUTS, 'layout'); choose(show, SHOW, 'filter'); choose(view, VIEWS, 'view');
+  let url;
+  try { url = new URL(base ?? config.canonicalOrigin); } catch { throw new UsageError(`“${base}” is not a URL.`); }
+  if (!/^https?:$/.test(url.protocol)) throw new UsageError(`“${base}” is not an http or https URL.`);
+  const loaded = await load(file, { format, today: today ?? localToday() });
+  if (loaded.error) return { file, error: loaded.error };
+  const todo = { format: formatFor(file, format), today, ...(layout && { layout }), ...(show && { show }) };
+  const { href } = urlState.build({ src: loaded.src, todo }, { url: url.href, view: view === 'split' ? undefined : view });
+  return { file, href, length: href.length, todo: normalize({ src: '', todo }).todo, view: view ?? 'split', model: loaded.model };
 }
 
 // A task by ^name (with or without the caret) or by any line it spans.
@@ -298,6 +319,7 @@ async function main(argv) {
     who: { type: 'string' }, can: { type: 'string' }, limit: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     file: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' }, force: { type: 'boolean' },
     under: { type: 'string' }, section: { type: 'string' }, name: { type: 'string' },
+    layout: { type: 'string' }, show: { type: 'string' }, view: { type: 'string' }, base: { type: 'string' },
   } });
   if (values.help) { console.log(USAGE); return 0; }
   const [command, ...rest] = positionals;
@@ -339,6 +361,16 @@ async function main(argv) {
       console.error(error.message);
       return 1;
     }
+  }
+  if (command === 'link') {
+    if (rest.length + (values.file ? 1 : 0) > 1) throw new UsageError('link reads one file.');
+    const file = values.file ?? rest[0] ?? 'TASKS.md';
+    const { model, ...outcome } = await linkFor(file, { format: values.format, today: values.today ?? null, layout: values.layout, show: values.show, view: values.view, base: values.base });
+    if (outcome.error) { console.error(`${file}: error: ${outcome.error}`); return 1; }
+    const errors = failing(model, false).length;
+    if (errors) console.error(`${file}: ${errors === 1 ? 'one error' : `${errors} errors`}; run check. The app will show ${errors === 1 ? 'it' : 'them'} too.`);
+    print(outcome, outcome.href);
+    return 0;
   }
   if (command !== 'next' && command !== 'show') throw new UsageError(USAGE);
   const positional = command === 'show' ? rest : [null, ...rest];

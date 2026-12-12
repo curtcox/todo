@@ -6,9 +6,10 @@ across one or more repositories and the external services they depend on. It
 says how such files are best used today, where the format and tools fall short,
 and which additions look worth making.
 
-Nothing here changes the format. Proposals are marked as such. Four of the
+Nothing here changes the format. Proposals are marked as such. Five of the
 recommendations are built: the near-miss warnings, the `check` command, the
-`next` and `show` queries, and verified edit commands. This repository tracks
+`next` and `show` queries, verified edit commands, and a `link` command that
+opens a list in the app. This repository tracks
 its own work this way: [TASKS.md](../TASKS.md), the Work tracking section of
 [AGENTS.md](../AGENTS.md), and the hooks in `.claude/settings.json`.
 
@@ -490,11 +491,25 @@ change often. Until then, capabilities bridge them adequately.
 
 ### 7. Viewing in the app
 
-`tasklines link TASKS.md` could print a `#v1.` link (see
-[Links](url-format.md)) with `layout:graph` or `board`, so an agent can hand a
-person a picture of the plan. Long lists exceed a link's practical length;
-HashBin saving is only for the owner's deployment and should stay a person's
-choice.
+*Built.* `link` prints a `#v1.` link (see [Links](url-format.md)) that opens
+the list in Todo, so an agent can hand a person a picture of the plan:
+
+```text
+$ node scripts/tasklines.mjs link --layout graph --view tasks
+https://curtcox.github.io/todo/?view=tasks#v1.N4Ig…
+```
+
+It is made by the app's own link writer (`src/config.js`), so it opens exactly
+as the app would have saved it. The list's format is pinned as the command line
+reads it (Tasklines for a `.md` file); `--layout`, `--show` and `--view` choose
+how it is drawn, `--today` pins a date, and `--base` points it at another copy
+of the app, such as `http://127.0.0.1:4180/`. `--json` adds the settings and the
+link's length.
+
+The link holds the whole list, compressed; nothing is sent anywhere. A long list
+makes a long link, so check `length` before pasting one into a chat. HashBin
+saving gives short links but is only for the owner's deployment, and stays a
+person's choice.
 
 ### Not worth doing
 

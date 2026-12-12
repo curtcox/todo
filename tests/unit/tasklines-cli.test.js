@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { priorityRank, nextTasks, findTask, freeName, dueAgain } from '../../scripts/tasklines.mjs';
 import { build } from './helpers.js';
 const run = promisify(execFile), SCRIPT = new URL('../../scripts/tasklines.mjs', import.meta.url).pathname;
-const cli = (args, cwd) => run(process.execPath, [SCRIPT, ...args], { cwd }).then(({ stdout }) => ({ code: 0, stdout }), error => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }));
+const cli = (args, cwd) => run(process.execPath, [SCRIPT, ...args], { cwd }).then(({ stdout, stderr }) => ({ code: 0, stdout, stderr }), error => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }));
 
 async function folder(files) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'tasklines-'));
@@ -90,6 +90,24 @@ test('next lists finished repeating tasks that are due again, by when they fell 
   assert.equal(JSON.parse((await cli(['next', '--json', ...today], dir)).stdout).tasks[0].dueAgain, '2027-02-01');
   assert.match((await cli(['show', '3', ...today], dir)).stdout, /\nRepeats: 1m; due again since 2027-02-28\n/);
   assert.match((await cli(['show', '4', ...today], dir)).stdout, /\nRepeats: 1w; due again on 2027-03-08\n/);
+});
+test('link prints a link the app reads back as the same list and settings', async () => {
+  const { urlState } = await import('../../src/config.js');
+  const src = '# W\n\n- [ ] Ship ^pub\n', dir = await folder({ 'TASKS.md': src, 'list.txt': 'Call Mum +family\n' });
+  const plain = (await cli(['link'], dir)).stdout.trim();
+  assert.match(plain, /^https:\/\/curtcox\.github\.io\/todo\/#v1\.[A-Za-z0-9+$-]+$/);
+  assert.deepEqual(urlState.parse(plain).doc, { src, todo: { format: 'tasklines', layout: 'outline', show: 'all', today: null, weekStart: 1 } });
+  const chosen = await cli(['link', '--layout', 'board', '--show', 'todo', '--view', 'tasks', '--today', '2027-03-05', '--base', 'http://127.0.0.1:4180/', '--json'], dir);
+  const out = JSON.parse(chosen.stdout), intent = urlState.parse(out.href);
+  assert.ok(out.href.startsWith('http://127.0.0.1:4180/?view=tasks#v1.')); assert.equal(out.length, out.href.length);
+  assert.equal(intent.view, 'tasks'); assert.deepEqual(intent.doc.todo, { format: 'tasklines', layout: 'board', show: 'todo', today: '2027-03-05', weekStart: 1 });
+  // Files that are not Markdown keep auto detection, so a link of default settings carries only the text.
+  const auto = urlState.parse((await cli(['link', 'list.txt'], dir)).stdout.trim());
+  assert.deepEqual(auto.doc, { src: 'Call Mum +family\n', todo: { format: 'auto', layout: 'outline', show: 'all', today: null, weekStart: 1 } });
+  for (const args of [['--layout', 'nope'], ['--show', 'some'], ['--view', 'wide'], ['--base', 'ftp://x'], ['--base', 'nope'], ['a.md', 'b.md']]) assert.equal((await cli(['link', ...args], dir)).code, 2, args.join(' '));
+  assert.equal((await cli(['link', 'missing.md'], dir)).code, 1);
+  const broken = await cli(['link'], await folder({ 'TASKS.md': '- [ ] A ^x\n- [ ] B ^x\n' }));
+  assert.equal(broken.code, 0); assert.match(broken.stderr, /one error; run check/);
 });
 test('priorities from every format sort the same way', () => {
   assert.deepEqual(['low', null, 'highest', 'C', 'A', '!!', 'medium', 'lowest'].sort((a, b) => priorityRank(a) - priorityRank(b)), ['highest', '!!', 'A', null, 'medium', 'low', 'C', 'lowest']);

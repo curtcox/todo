@@ -12,6 +12,9 @@ choose **Save** to HashBin.
 
 A bad link shows an error and leaves the current list alone.
 
+`node scripts/tasklines.mjs link FILE` makes a `#v1.` link from a file, with
+`--layout`, `--show` and `--view` (see [Tracking agent work](agent-tracking.md#7-viewing-in-the-app)).
+
 The payload is either the source text as a JSON string (when every setting is
 at its default), or a document with these settings under `todo`:
 

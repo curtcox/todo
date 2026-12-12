@@ -50,6 +50,7 @@ command line (see [Tracking agent work](docs/agent-tracking.md#1-a-check-command
 node scripts/tasklines.mjs check TASKS.md
 node scripts/tasklines.mjs next --who claude
 node scripts/tasklines.mjs show some-task
+node scripts/tasklines.mjs link --layout board
 node scripts/tasklines.mjs start some-task --who claude
 node scripts/tasklines.mjs done some-task --note "Merged in abc123"
 ```
