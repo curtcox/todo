@@ -296,11 +296,11 @@ Node 22.12 and nothing else.
 #### In another repository
 
 The command line lives here, sharing `src/` with the app, so it reports what the
-app reports. Other repositories install it from GitHub as `tasklines`, pinned to
-a commit (or a tag, once there are some) so an update is a change they choose:
+app reports. Other repositories install it from GitHub as `tasklines`, pinned to a
+release tag such as `v0.1.0` (or a commit), so an update is a change they choose:
 
 ```sh
-npm install --save-dev github:curtcox/todo#470e1ca
+npm install --save-dev github:curtcox/todo#v0.1.0
 npx tasklines next --who claude
 ```
 
@@ -309,7 +309,7 @@ suits hooks. A repository without a `package.json` can run it without installing
 at a second or more a run because npx checks GitHub each time:
 
 ```sh
-npx --yes github:curtcox/todo#470e1ca next --who claude
+npx --yes github:curtcox/todo#v0.1.0 next --who claude
 ```
 
 The package holds only the command line, `src/` and the Fragment Kit code that
