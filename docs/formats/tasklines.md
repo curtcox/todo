@@ -30,7 +30,7 @@ Tasklines document still reads well on GitHub or in Obsidian.
 | Indented text under a task | Notes on that task. |
 | Anything else | Ordinary Markdown. It is kept, and is not a task. |
 
-A task indented two or more spaces under another is **part of** it. Text inside fenced code blocks is never read as tasks.
+A task indented two or more spaces under another is **part of** it. Text inside fenced code blocks is never read as tasks, and as on GitHub, neither is a line indented four or more columns past where the text above it starts (four at the top level, where a tab counts as four): that is code.
 
 ## Status
 

@@ -39,7 +39,8 @@ and `vendor/fragment-kit-v0.8.1/docs/contracts.md`.
 
 Run `npm test`, `npm run check`, `npm run test:browser` and `npm run test:contracts`
 after changes, and report which browsers ran. Run `npm run gallery` then
-`npm run offline` when their inputs change.
+`npm run offline` when their inputs change. After changing a parser or an editor,
+also run `npm run test:reference`, and report which tools it skipped.
 
 ## Work tracking
 

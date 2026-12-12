@@ -85,7 +85,7 @@ test('Tasklines: in progress, cancelled, assignees and notes', async () => {
   assert.equal(await edit('- [ ] A\n- [ ] B', 0, 'note', ' Tests pass '), '- [ ] A\n  Tests pass\n- [ ] B');
   assert.equal(await edit('1. [ ] A\r\n   old\r\n   - [ ] P\r\n2. [ ] B', 0, 'note', 'new'), '1. [ ] A\r\n   old\r\n   - [ ] P\r\n   new\r\n2. [ ] B');
   assert.equal(await edit('- [ ] A\n  - [ ] P\n  note on A', 1, 'note', 'on P'), '- [ ] A\n  - [ ] P\n    on P\n  note on A');
-  assert.equal(await edit('\t- [ ] A', 0, 'note', 'n'), '\t- [ ] A\n\t  n');
+  assert.equal(await edit('- [ ] P\n\t- [ ] A', 1, 'note', 'n'), '- [ ] P\n\t- [ ] A\n\t  n');
 });
 test('notes and assignees that would not read back are refused', async () => {
   for (const value of ['- a bullet', 'due:2027-01-01', '# heading', '```']) await assert.rejects(edit('- [ ] A\n- [ ] B', 0, 'note', value), /not made/, value);

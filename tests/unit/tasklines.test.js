@@ -73,6 +73,12 @@ test('GitHub and Obsidian lists get the same warnings', async () => {
   assert.deepEqual(messages(await build('- [ ] Ship ib:x', { format: 'gfm' })), ['warning 1: “ib:x” is not a field. Did you mean “id:x”?']);
   assert.deepEqual(messages(await build('- [ ] Ship afer:y 📅 2027-01-01', { format: 'obsidian' })), ['warning 1: “afer:y” is not a field. Did you mean “after:y”?']);
 });
+test('a list marker indented four columns past its container is code, as on GitHub', async () => {
+  const model = await build('- [ ] Top\n    - [ ] Part, four in\n        - [ ] Part of the part\n\n    - [ ] Still a part after a blank line\n- [ ] Next\n      - [ ] Continues Next, not a part\n\n# Code\n\n    - [ ] Indented code\n\t- [ ] Tab-indented code\n');
+  assert.deepEqual(model.tasks.map(task => [task.title, task.parent === null ? null : model.tasks.find(item => item.id === task.parent).title]),
+    [['Top', null], ['Part, four in', 'Top'], ['Part of the part', 'Part, four in'], ['Still a part after a blank line', 'Top'], ['Next', null]]);
+  assert.equal(model.tasks[4].notes, '- [ ] Continues Next, not a part');
+});
 test('todo.txt warns on a misspelled field anywhere on the line', async () => {
   const model = await build('Call dur:2027-01-01 +home\nFix Due:2027-01-02\nShip aftr:base est:3h\nPay strat:2027-02-01', { format: 'todotxt' });
   assert.deepEqual(messages(model), ['warning 1: “dur:2027-01-01” is not a field. Did you mean “due:2027-01-01”?',

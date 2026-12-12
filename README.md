@@ -36,6 +36,7 @@ npm run check
 npx playwright install chromium firefox webkit
 npm run test:browser
 npm run test:contracts   # with npm run dev running
+npm run test:reference   # parsers against reference tools; see docs/reference-tools.md
 ```
 
 After changing public files, run `npm run gallery` (with `npm run dev` running)

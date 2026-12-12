@@ -16,6 +16,7 @@
     "gallery": "node vendor/fragment-kit-v0.8.1/tools/render-gallery.mjs --config gallery.config.mjs",
     "test:browser": "playwright test",
     "test:contracts": "node scripts/test-contracts.mjs",
+    "test:reference": "node --test tests/reference/*.test.js",
     "ai:suite": "node scripts/ai-suite.mjs",
     "stage": "node scripts/stage.mjs",
     "vendor": "node scripts/vendor-libraries.mjs"

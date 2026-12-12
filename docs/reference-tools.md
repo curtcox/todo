@@ -16,6 +16,30 @@ display, account or network once installed, in about a second.
 | iCalendar | Python [icalendar](https://github.com/collective/icalendar) | 7.3.3 | Its library | `uv run --with icalendar==7.3.3` | Yes: 8 of 8 tasks |
 | Mermaid Gantt | [Mermaid](https://github.com/mermaid-js/mermaid) | 11.17.2 | `mermaidAPI.getDiagramFromText` in headless Chromium, through the Playwright the browser tests use | `npm install mermaid@11.17.2` | Yes, once milestones are mapped (below) |
 
+## Tests
+
+`npm run test:reference` compares Todo with each tool, on a sample of awkward
+cases and on the gallery examples, before and after quick edits. Each test is
+skipped, saying why, when its tool cannot be run: without `uv`, or without
+Mermaid installed (`npm install --no-save mermaid@11.17.2`, or `MERMAID_JS`
+naming its `dist/mermaid.min.js`). The Org test stays in `npm test`, skipped
+without Emacs.
+
+| Tool | Compares |
+| --- | --- |
+| topydo | Done, priority, due, start, completion and creation dates, line by line |
+| cmark-gfm | Which list items are tasks, whether each is ticked, and the start of its text |
+| icalendar | UID, summary, done, due, start and completion date of each VTODO |
+| Mermaid | Title, done, active, and start date (a milestone's one date as its due date) |
+
+Writing them found one real difference, now fixed: a list marker indented four
+or more columns past where its container's text starts (four at the top level,
+where a tab counts as four) is code on GitHub, but Todo read it as a task. The
+other, Mermaid's `excludes`, was already documented and reported; the samples
+leave it out, and a test checks that it is reported.
+
+## Readers
+
 The readers for the four new tools are in [tests/reference/](../tests/reference/).
 Each takes a list on standard input and prints JSON:
 
@@ -60,5 +84,5 @@ browser tests. Reference tests would need, in a job of this repository's own:
 - `npm install --no-save mermaid@11.17.2`, beside the Playwright already there;
 - `emacs-nox` from apt, for the Org test that exists.
 
-Written as unit tests that are skipped when their tool is missing, like the Org
-one, they cost nothing locally and run fully in that job.
+The tests are written to skip when a tool is missing, so they cost nothing
+locally and would run fully in that job (`^reference-ci` in TASKS.md).

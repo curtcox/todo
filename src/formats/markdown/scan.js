@@ -1,6 +1,8 @@
 // Finds headings, list items and the text under them in Markdown, with source
 // offsets. Only what checklists need: a child is any item indented at least two
-// columns past its parent's marker. Front matter and fenced code are skipped.
+// columns past its parent's marker. Front matter and fenced code are skipped. As in
+// CommonMark, a marker four or more columns past where its container's text starts
+// (four at the top level) is code or a paragraph's continuation, not an item.
 const width = text => [...text].reduce((sum, char) => sum + (char === '\t' ? 4 - sum % 4 : 1), 0);
 
 export function scan(src) {
@@ -16,12 +18,13 @@ export function scan(src) {
     if (!text.trim()) return;
     const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(text);
     if (heading) { stack.length = 0; blocks.push({ type: 'heading', line, level: heading[1].length, text: heading[2] }); return; }
-    const item = /^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+)(.*)$/.exec(text);
+    let item = /^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+)(.*)$/.exec(text);
+    const parentOf = indent => { while (stack.length && indent < stack.at(-1).indent + 2) stack.pop(); return stack.at(-1) ?? null; };
+    if (item && width(item[1]) >= (parentOf(width(item[1]))?.content ?? 0) + 4) item = null;
     if (item) {
       const indent = width(item[1]);
-      while (stack.length && indent < stack.at(-1).indent + 2) stack.pop();
       const at = item[0].length - item[4].length;
-      const block = { type: 'item', line, endLine: line, indent, parent: stack.at(-1) ?? null, text: item[4], from: from + at, to: from + text.trimEnd().length };
+      const block = { type: 'item', line, endLine: line, indent, content: width(item[1] + item[2] + item[3]), parent: stack.at(-1) ?? null, text: item[4], from: from + at, to: from + text.trimEnd().length };
       for (const open of stack) open.endLine = line;
       stack.push(block); blocks.push(block); return;
     }
