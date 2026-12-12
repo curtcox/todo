@@ -73,6 +73,8 @@ Sort what you find into these:
 | A plan's numbered steps or checklist of remaining work | Stay in the plan as the how-to. Whether they are done is told by `TASKS.md` only (step 5) |
 | `TODO` and `FIXME` comments in code | Stay in the code. Don't sweep them in |
 | Open GitHub issues | Stay in GitHub. Mention the count to the owner |
+| A machine-readable record of the product's status, such as a ledger of limitations that generates docs (`docs/compatibility.json`) | Stays. It says what the product does, not what work is left. Tasks cite its IDs |
+| An ordered work queue in a roadmap (rows with order, tier, IDs, work, completion evidence) | Tasks in the same order (step 3); the roadmap keeps its rules |
 | A `TASKS.md` already | The repository is converted; skip to step 6 and check the wiring |
 
 **Stop and ask** if:
@@ -96,6 +98,12 @@ npx tasklines --help
 ```
 
 The package is named `todo` in `devDependencies`; the command is `tasklines`.
+
+If npm reports vulnerabilities, check whether they were there before: run
+`npm audit --package-lock-only` on a copy of the old `package.json` and lock file.
+The command line has no dependencies, so a report is almost always older. Don't
+fix it in the conversion; once `TASKS.md` exists, `tl add` it as a task and say so
+in the report.
 
 Without a `package.json`, don't add one. Run it as:
 
@@ -229,6 +237,20 @@ be added as they are found, not a task.
 
 Then take the status out of the plan (step 5): remove its `(done.)` markers, and say
 once, where the phases start, that `TASKS.md` tracks them.
+
+### From an ordered queue
+
+Keep the queue's order: write the tasks in it, and say in the section's prose to take
+them in order. Give tiers as tags (`#P0` … `#P3`), not `pri:`: `next` sorts by priority
+before file order, so `pri:` would reorder a queue whose order deliberately differs from
+its tiers. Name each task by its slice ID (`^LEDGER-1`). Put the cited IDs, the work and
+the completion evidence in notes, the evidence as a line starting `Done when:`. A slice
+that is a chain (`A → B → C`) becomes parts linked by `after:`. A slice that is partly
+outside the repository (a licence to buy, a test in a paid app) splits into the part an
+agent can do now and an owner part that waits on it.
+
+A task found during the conversion goes at the end of its section, where `tl add` puts
+it. Leave its place in an ordered queue to the owner, and say so in the report.
 
 ### Rules while writing
 

@@ -45,6 +45,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Converted hashbin.org 2026-12-12 on branch tasklines (3183b9b, unpushed); fixes folded in
   Converted pedway 2026-12-12 on main (a326ecd, unpushed): plan-section source, new AGENTS.md
   Converted calendar 2026-12-12 on main (66ae8d2, unpushed): phased plan
+  Converted sheets 2026-12-12 on main (c059535, unpushed): ordered queue, ledger kept
 
 ## Formats and testing
 
