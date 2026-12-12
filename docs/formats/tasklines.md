@@ -52,7 +52,7 @@ A task indented two or more spaces under another is **part of** it. Text inside 
 | `gives:` | `gives:power` | Capabilities finishing it provides |
 | `who:` | `who:ana,ben` | Who it is assigned to |
 | `est:` | `est:30m`, `3h`, `2d`, `1w` | Estimate of work |
-| `every:` | `every:1w` | Repeats. Shown only; nothing is scheduled |
+| `every:` | `every:1w` | Repeats. Shown only; nothing is scheduled, but the [command line](../agent-tracking.md)'s `next` lists it again when due |
 | `!high` `!low` | `!high` | Priority |
 | `#tag` | `#garden` | Tag |
 | `![alt](https://…)` | `![Plan](https://example.org/plan.png)` | Image |

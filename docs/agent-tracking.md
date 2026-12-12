@@ -258,9 +258,9 @@ Treat each service as a resource, and what it must provide as capabilities:
   Keep bare `needs:` for gaps that should fail the check until someone fixes
   them.
 - Put dashboards and consoles in notes as links. They are not fetched.
-- `every:` marks recurring chores such as rotation and renewals. Nothing fires;
-  a `next` query that lists repeating tasks whose last `done:` is older than
-  their interval would remind (proposed).
+- `every:` marks recurring chores such as rotation and renewals. Nothing fires,
+  but `next` lists a finished repeating task again once its interval has passed
+  since its `done:` date (see [`next`](#3-next-and-show-with-json)).
 
 ## Tools and enhancements
 
@@ -349,6 +349,18 @@ on now: ready or in progress, and with no unfinished parts (the parts are the
 work). Those in progress come first, then by priority, due date and order in the
 file. It shows ten unless told otherwise; `--limit 0` shows all.
 
+A finished repeating task is listed again when it is due again: its interval has
+passed since its `done:` date. It sorts as if that were its due date, and says so:
+
+```text
+TASKS.md:24: [x] Rotate the HashBin client secret who:curt (repeats, due again since 2027-12-11)
+```
+
+A month on from the 31st is the last day of the next month. Repeats with no done
+date, or with a rule more complex than an interval, are not listed. `done` does
+not yet tick a repeating task, because formats differ on what happens next; to
+renew one, change its `done:` date by hand.
+
 For the [example list](#one-repository) above:
 
 ```text
@@ -384,7 +396,8 @@ Notes:
   Needs an npm account and token; nobody has one yet.
 ```
 
-It also lists the task's parts, its progress and what it holds up.
+It also lists the task's parts, its progress, what it holds up, and for a
+repeating task when it is next due.
 `--json` gives the same as data, with each reason both in words and as fields.
 
 If the list has errors, both say so on standard error and still answer, so JSON

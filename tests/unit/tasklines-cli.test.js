@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { priorityRank, nextTasks, findTask, freeName } from '../../scripts/tasklines.mjs';
+import { priorityRank, nextTasks, findTask, freeName, dueAgain } from '../../scripts/tasklines.mjs';
 import { build } from './helpers.js';
 const run = promisify(execFile), SCRIPT = new URL('../../scripts/tasklines.mjs', import.meta.url).pathname;
 const cli = (args, cwd) => run(process.execPath, [SCRIPT, ...args], { cwd }).then(({ stdout }) => ({ code: 0, stdout }), error => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }));
@@ -69,6 +69,27 @@ test('next lists tasks that can be worked on now, in progress first, then by pri
   assert.deepEqual(titles({ who: 'curt', can: ['tests'] }), ['Fix flaky test', 'Tidy', 'Release notes', 'Announce']);
   assert.deepEqual(titles({ limit: 2 }), ['Add check', 'Fix flaky test']);
   assert.deepEqual(titles({ who: 'nobody' }), ['Fix flaky test', 'Tidy', 'Announce']);
+});
+test('a finished repeating task is due again its interval after it was done', () => {
+  const again = (done, recurrence) => dueAgain({ done, recurrence });
+  assert.deepEqual([again('2027-01-01', '1d'), again('2027-01-01', '2w'), again('2027-01-31', '1m'), again('2028-02-29', '1y'), again('2026-12-31', '2m'), again('2027-01-01', 'y')],
+    ['2027-01-02', '2027-01-15', '2027-02-28', '2029-02-28', '2027-02-28', '2028-01-01']);
+  assert.deepEqual([again('2027-01-01', '+1w'), again('2027-01-01', 'every week'), again('2027-01-01', 'FREQ=MONTHLY;INTERVAL=3')], ['2027-01-08', '2027-01-08', '2027-04-01']);
+  assert.deepEqual([again(null, '1w'), again('2027-01-01', null), again('2027-01-01', 'FREQ=WEEKLY;BYDAY=MO')], [null, null, null]);
+});
+test('next lists finished repeating tasks that are due again, by when they fell due', async () => {
+  const src = '- @curt can:secrets\n- [x] Rotate the secret who:curt every:1y done:2026-02-01\n- [x] Renew the cert every:1m done:2027-01-31\n- [x] Back up every:1w done:2027-03-01\n'
+    + '- [x] Once done:2026-01-01\n- [ ] Write docs due:2027-03-04\n- [-] Dropped every:1d done:2027-01-01\n';
+  const model = await build(src), titles = options => nextTasks(model, options).map(task => task.title);
+  assert.deepEqual(titles(), ['Rotate the secret', 'Renew the cert', 'Write docs']);
+  assert.deepEqual(titles({ who: 'curt' }), ['Rotate the secret', 'Renew the cert', 'Write docs']);
+  assert.deepEqual(titles({ who: 'claude' }), ['Renew the cert', 'Write docs']);
+  assert.deepEqual(nextTasks(await build('x 2027-02-01 Back up rec:1w\nx 2027-03-01 Water rec:1w', { format: 'todotxt' })).map(task => task.title), ['Back up']);
+  const dir = await folder({ 'TASKS.md': src }), today = ['--today', '2027-03-05'];
+  assert.match((await cli(['next', ...today], dir)).stdout, /^TASKS\.md:3: \[x\] Renew the cert \(repeats, due again since 2027-02-28\)$/m);
+  assert.equal(JSON.parse((await cli(['next', '--json', ...today], dir)).stdout).tasks[0].dueAgain, '2027-02-01');
+  assert.match((await cli(['show', '3', ...today], dir)).stdout, /\nRepeats: 1m; due again since 2027-02-28\n/);
+  assert.match((await cli(['show', '4', ...today], dir)).stdout, /\nRepeats: 1w; due again on 2027-03-08\n/);
 });
 test('priorities from every format sort the same way', () => {
   assert.deepEqual(['low', null, 'highest', 'C', 'A', '!!', 'medium', 'lowest'].sort((a, b) => priorityRank(a) - priorityRank(b)), ['highest', '!!', 'A', null, 'medium', 'low', 'C', 'lowest']);

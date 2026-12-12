@@ -3,7 +3,8 @@
 //   check [--strict] FILE…   problems as FILE:LINE: severity: message; exits 1 on an
 //                            error, or a warning with --strict
 //   next [--who name] [--can a,b] [--limit n] FILE
-//                            tasks that can be worked on now, best first
+//                            tasks that can be worked on now, best first, with
+//                            finished repeating tasks that are due again
 //   show REF FILE            one task: its state, what holds it up, what it holds up.
 //                            REF is a task's name (^id) or a line number
 // Edits, each made through src/edit/, which reads the result back and refuses an
@@ -29,7 +30,8 @@ import { editDocument, addTask } from '../src/edit/index.js';
 import { NAME } from '../src/formats/fields.js';
 import { normalize } from '../src/document.js';
 import { FORMAT_IDS } from '../src/formats/registry.js';
-import { isDate, localToday } from '../src/model/dates.js';
+import { isDate, localToday, addDays } from '../src/model/dates.js';
+import { interval } from '../src/convert/shared.js';
 
 const USAGE = `Usage: node scripts/tasklines.mjs <command> [options] [FILE]
   check [--strict] FILE…                          report problems
@@ -82,9 +84,23 @@ export function priorityRank(priority) {
   return 0;
 }
 
-// Ready and in-progress tasks with no open parts, those in progress first, then by
-// priority, due date and order in the file. With `who`, only that person's tasks and
-// unassigned ones they can do: they can every need that no finished task provides.
+// When a finished repeating task is due again: its last done date plus its interval,
+// or null if it has no done date or repeats on a rule more complex than an interval.
+// A month on from the 31st is the last day of the next month.
+export function dueAgain(task) {
+  const every = interval(task.recurrence);
+  if (!every || !task.done) return null;
+  if (every.unit === 'd' || every.unit === 'w') return addDays(task.done, every.n * (every.unit === 'w' ? 7 : 1));
+  const [year, month, day] = task.done.split('-').map(Number), months = month - 1 + every.n * (every.unit === 'y' ? 12 : 1);
+  const last = new Date(Date.UTC(year, months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, months, Math.min(day, last))).toISOString().slice(0, 10);
+}
+
+// Ready and in-progress tasks with no open parts, and finished repeating tasks that
+// are due again. Those in progress come first, then by priority, due date (for a
+// repeat, when it fell due again) and order in the file. With `who`, only that
+// person's tasks and unassigned ones they can do: they can every need that no
+// finished task provides.
 export function nextTasks(model, { who = null, can = null, limit = 10 } = {}) {
   const byId = new Map(model.tasks.map(task => [task.id, task]));
   const given = new Set(model.tasks.filter(task => task.state === 'done').flatMap(task => task.gives));
@@ -92,10 +108,11 @@ export function nextTasks(model, { who = null, can = null, limit = 10 } = {}) {
   const skills = can ?? person?.can ?? null;
   const open = task => task.children.some(id => !['done', 'cancelled'].includes(byId.get(id).state));
   const mine = task => !who || task.assignees.includes(who) || (!task.assignees.length && (!skills || task.needs.every(need => skills.includes(need) || given.has(need))));
-  const list = model.tasks.filter(task => (task.state === 'ready' || task.state === 'active') && !open(task) && mine(task))
-    .map((task, order) => ({ task, order }))
+  const again = task => { const date = task.state === 'done' && dueAgain(task); return date && date <= model.today ? date : null; };
+  const list = model.tasks.filter(task => (((task.state === 'ready' || task.state === 'active') && !open(task)) || again(task)) && mine(task))
+    .map((task, order) => ({ task, order, due: task.due ?? again(task) ?? '9999' }))
     .sort((a, b) => (a.task.state === 'active' ? 0 : 1) - (b.task.state === 'active' ? 0 : 1) || priorityRank(a.task.priority) - priorityRank(b.task.priority)
-      || (a.task.due ?? '9999').localeCompare(b.task.due ?? '9999') || a.order - b.order)
+      || a.due.localeCompare(b.due) || a.order - b.order)
     .map(({ task }) => task);
   return limit > 0 ? list.slice(0, limit) : list;
 }
@@ -119,12 +136,13 @@ function summary(model, task) {
   const byId = new Map(model.tasks.map(item => [item.id, item]));
   return { name: task.key, line: task.source?.line ?? null, title: task.title, state: task.state, status: task.status, overdue: task.overdue,
     due: task.due, start: task.start, priority: task.priority, who: task.assignees, needs: task.needs, gives: task.gives,
-    estimate: task.estimate, tags: task.tags, section: model.sections[task.section]?.title ?? null, parent: ref(byId.get(task.parent)) };
+    estimate: task.estimate, tags: task.tags, repeats: task.recurrence, done: task.done,
+    dueAgain: task.state === 'done' && dueAgain(task) <= model.today ? dueAgain(task) : null, section: model.sections[task.section]?.title ?? null, parent: ref(byId.get(task.parent)) };
 }
 const ref = task => task ? { name: task.key, line: task.source?.line ?? null, title: task.title, state: task.state } : null;
 function line(file, item) {
   const fields = [item.name && `^${item.name}`, item.who.length && `who:${item.who.join(',')}`, item.needs.length && `needs:${item.needs.map(quoted).join(',')}`,
-    item.due && `due:${item.due}`, item.estimate !== null && `est:${hours(item.estimate)}`, item.priority && (['high', 'low'].includes(item.priority) ? `!${item.priority}` : `priority:${item.priority}`), item.overdue && '(overdue)',
+    item.due && `due:${item.due}`, item.estimate !== null && `est:${hours(item.estimate)}`, item.priority && (['high', 'low'].includes(item.priority) ? `!${item.priority}` : `priority:${item.priority}`), item.overdue && '(overdue)', item.dueAgain && `(repeats, due again since ${item.dueAgain})`,
     item.parent && `(part of ${item.parent.name ? `^${item.parent.name}` : `“${item.parent.title}”`})`].filter(Boolean);
   return `${file}:${item.line}: ${STATUS[item.status] ?? `[${item.status}]`} ${item.title}${fields.length ? ' ' + fields.join(' ') : ''}`;
 }
@@ -153,6 +171,10 @@ function describe(file, detail) {
   if (detail.section) out.push(`Section: ${detail.section}`);
   if (detail.parent) out.push(`Part of: ${named(detail.parent)}`);
   if (detail.progress) out.push(`Progress: ${detail.progress.done} of ${detail.progress.total} parts done`);
+  if (detail.repeats) {
+    const next = detail.state === 'done' ? dueAgain({ done: detail.done, recurrence: detail.repeats }) : null;
+    out.push(`Repeats: ${detail.repeats}${detail.dueAgain ? `; due again since ${detail.dueAgain}` : next ? `; due again on ${next}` : ''}`);
+  }
   const list = (title, items) => { if (items.length) out.push(`${title}:`, ...items.map(item => `  - ${item}`)); };
   list('Held up because it', detail.blockers.map(item => item.reason));
   list('Parts', detail.parts.map(named));
