@@ -44,6 +44,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Piloted on cronly 2026-12-12 (its commit f9dac5e, unpushed); fixes folded into the guide
   Converted hashbin.org 2026-12-12 on branch tasklines (3183b9b, unpushed); fixes folded in
   Converted pedway 2026-12-12 on main (a326ecd, unpushed): plan-section source, new AGENTS.md
+  Converted calendar 2026-12-12 on main (66ae8d2, unpushed): phased plan
 
 ## Formats and testing
 

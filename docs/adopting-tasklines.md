@@ -66,6 +66,7 @@ Sort what you find into these:
 | --- | --- |
 | `STATUS.md` with rows and IDs | Tasks, one per row (step 3) |
 | A Markdown checklist (`TODO.md`, the checklist part of `PLAN.md`) | Tasks; boxes keep their state |
+| A plan's numbered phases marked `(done.)` or not | One task per phase (step 3) |
 | A numbered "Still open" or "Open questions" list in a plan, some items marked built or decided | Tasks: open items as `[ ]`, built or decided ones as `[x]` in a "Done and decided" section |
 | `todo.txt` | Tasks; its priorities, contexts and projects become `pri:`, tags and sections |
 | `todo/<plan>.md`, `TODO/<plan>.md`, `done/<plan>.md` | Stay as they are; linked from task notes |
@@ -212,6 +213,22 @@ Items there usually have no IDs. Name each task from its subject (`^hashbin-clie
 upstream remains" is a `[x]` task for what was built and an open task for what remains.
 An item that waits on another project's release becomes an `#external` task assigned to
 that project's resource, which the work waits on with `after:`.
+
+### From a plan's phases
+
+One task per phase, named from its subject (`^scaffold`, `^markwhen`), in the plan's
+order, with `after:` where the plan says a phase builds on another. A phase that
+bundles several outcomes ("layouts, polish, an accessibility pass, deployment and live
+checks") gets a part per outcome.
+
+Check each unfinished phase's outcomes against the repository before writing them:
+some may have landed without the plan saying so (a deploy workflow that succeeds and a
+site that answers; a renderer file that exists or doesn't). Tick what has landed, with
+the evidence as a note. A vague outcome ("polish") becomes a note asking for parts to
+be added as they are found, not a task.
+
+Then take the status out of the plan (step 5): remove its `(done.)` markers, and say
+once, where the phases start, that `TASKS.md` tracks them.
 
 ### Rules while writing
 
