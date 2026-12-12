@@ -19,3 +19,31 @@ jobs:
     with:
       kit-path: vendor/fragment-kit-v0.8.1
       without-browser-engine: true
+  # Parsers against each format's reference tool (docs/reference-tools.md). Every tool
+  # is required here, so a missing one fails the job instead of skipping its test.
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REFERENCE_TOOLS: required
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci
+      - name: Use the official Ubuntu archive
+        run: |
+          sudo find /etc/apt -maxdepth 2 -type f \( -name '*.sources' -o -name '*.list' -o -name '*-mirrors.txt' \) \
+            -exec sed -i 's|https\?://azure\.archive\.ubuntu\.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' {} +
+      - name: Install Emacs
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends emacs-nox
+      - run: npx playwright install --with-deps chromium
+        timeout-minutes: 10
+      - name: Install Mermaid beside the app, not in it
+        run: npm install --prefix "$RUNNER_TEMP/mermaid" --no-save --no-package-lock mermaid@11.17.2
+      - run: npm run test:reference
+        env:
+          MERMAID_JS: ${{ runner.temp }}/mermaid/node_modules/mermaid/dist/mermaid.min.js

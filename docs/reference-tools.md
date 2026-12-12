@@ -75,14 +75,12 @@ environment, so nothing is installed globally.
   milestone's due date, so a comparison maps one to the other. Dates computed
   from `after` agreed.
 
-## What CI would need
+## In CI
 
-The shared test workflow runs `npm ci`, `npm test`, `npm run check` and the
-browser tests. Reference tests would need, in a job of this repository's own:
-
-- `uv` (one download; `astral-sh/setup-uv`), with the versions pinned as above;
-- `npm install --no-save mermaid@11.17.2`, beside the Playwright already there;
-- `emacs-nox` from apt, for the Org test that exists.
-
-The tests are written to skip when a tool is missing, so they cost nothing
-locally and would run fully in that job (`^reference-ci` in TASKS.md).
+The `reference` job in [.github/workflows/test.yml](../.github/workflows/test.yml)
+runs `npm run test:reference` on every pull request and before every deploy. It
+installs `uv` (`astral-sh/setup-uv`), `emacs-nox` from apt, Playwright's
+Chromium, and Mermaid into a folder of its own, outside the app's
+`node_modules`. It sets `REFERENCE_TOOLS=required`, so a tool that is missing
+fails the job instead of skipping its tests; set it locally to check the same.
+`npm run test:reference` includes the Org test, which `npm test` also runs.

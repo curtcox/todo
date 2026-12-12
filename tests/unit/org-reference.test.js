@@ -7,6 +7,8 @@ import { normalize } from '../../src/document.js';
 import { examples } from '../../src/examples.js';
 // Emacs is the authority on Org. Skipped where it is not installed.
 const missing = spawnSync('emacs', ['--version']).error ? 'Emacs is not installed' : false;
+// With REFERENCE_TOOLS=required, as in CI, a missing Emacs fails instead of skipping.
+if (missing && process.env.REFERENCE_TOOLS === 'required') throw new Error(`${missing}, and REFERENCE_TOOLS=required`);
 const LISP = `(progn (require 'org) (insert-file-contents "/dev/stdin") (org-mode)
   (org-map-entries (lambda () (when (org-get-todo-state)
     (princ (format "%s|%s|%s|%s|%s\\n" (org-get-heading t t t t) (if (org-entry-is-done-p) "done" "open")
