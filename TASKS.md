@@ -39,7 +39,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 
 ## Formats and testing
 
-- [ ] Confirm which reference tools can run headlessly in CI ^reference-tools needs:tests
+- [/] Confirm which reference tools can run headlessly in CI ^reference-tools needs:tests who:claude
   PLAN.md §10: topydo, cmark-gfm, Python icalendar, Mermaid. Emacs already checks Org where installed.
 - [ ] Decide whether to add a TaskJuggler subset ^taskjuggler needs:decide who:curt
 
