@@ -1,6 +1,6 @@
 import { scan } from './scan.js';
 import { emptyTask, emptyPerson } from '../../model/task.js';
-import { TASK_FIELDS, PERSON_FIELDS, NAME, readField, assignFields } from '../fields.js';
+import { TASK_FIELDS, PERSON_FIELDS, NAME, readField, assignFields, nearMiss } from '../fields.js';
 import { checkImageURL } from '../../model/images.js';
 // Markdown checklists. Tasklines, GitHub and Obsidian lists share this reader
 // and differ only in their flavor.
@@ -97,23 +97,6 @@ function isField(word, specs, pattern, flavor, kind) {
   if (pattern.exec(word)?.[1] !== word) return null;
   const field = flavor.read?.(word, specs, kind) ?? readWord(word, specs);
   return field ? !field.error : null;
-}
-// A known key a word's key was probably meant to be, with its value, if that value would be read.
-function nearMiss(word, specs) {
-  const colon = word.indexOf(':'), key = word.slice(0, colon), value = word.slice(colon + 1);
-  if (colon < 1 || Object.hasOwn(specs, key)) return null;
-  const close = Object.keys(specs).map(name => [name, distance(key.toLowerCase(), name)])
-    .filter(([name, far]) => far <= (name.length >= 5 ? 2 : 1) && !readField(specs, name, word, value).error).sort((a, b) => a[1] - b[1]);
-  return close.length ? `${close[0][0]}:${value}` : null;
-}
-// Edit distance, counting a swap of neighbours as one edit.
-function distance(a, b) {
-  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
-    rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
-  }
-  return rows[a.length][b.length];
 }
 const VALUE = String.raw`(?:"[^"\n]*"|[^\s"])+`, PICTURE = String.raw`!\[[^\]\n]*\]\([^)\s]*\)`;
 export const wordPattern = (specs, extra = []) => new RegExp(String.raw`(?:^|\s)(${[PICTURE, `(?:${Object.keys(specs).join('|')}):${VALUE}`, ...extra].join('|')})$`, 'u');

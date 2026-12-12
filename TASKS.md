@@ -24,8 +24,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [ ] Decide whether cross-file names are needed ^cross-file after:review needs:decide who:curt
 - [ ] Decide where the command line lives ^cli-home needs:decide who:curt
   Here, run from a checkout, or a package other repositories can install.
-- [/] Near-miss warnings for todo.txt fields ^todotxt-near-miss needs:js who:claude
+- [x] Near-miss warnings for todo.txt fields ^todotxt-near-miss needs:js who:claude done:2026-12-11
   todo.txt uses the same key:value words but its own reader.
+  nearMiss moved to src/formats/fields.js; todo.txt suggests only checked fields; tests in tasklines.test.js; workshop example stays clean
 - [ ] List repeating tasks that are due again in next ^repeat-due needs:js
   A task with every: whose last done: is older than its interval.
 - [ ] A link command that opens a list in the app ^link-command needs:js

@@ -23,5 +23,10 @@ As in [topydo](https://github.com/topydo/topydo), `p:` also means the parent
 waits for its parts. Only the first `p:` on a line counts. Values cannot contain
 spaces.
 
+A word anywhere on the line whose key is one or two letters from a field's, and
+whose value would suit that field, warns as a likely misspelling: `dur:2027-03-01`
+asks whether `due:2027-03-01` was meant. Only fields whose values are checked are
+suggested, so other tools' keys such as `h:1` and `uid:42` stay quiet.
+
 Ticking a task adds `x` and today's date, and keeps its priority as `pri:A`;
 unticking puts it back.

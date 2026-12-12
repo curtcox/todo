@@ -82,3 +82,25 @@ export function readField(specs, key, raw, value) {
   try { return { key, raw, property: spec[0], value: spec[1](value), adds: Boolean(spec[2]) }; }
   catch (error) { return { error: `“${raw}” ${error.message}, so it is read as text.` }; }
 }
+
+// A field a `key:value` word was probably meant to be, as that word spelled
+// right, or null. The key must be a word of two or more letters, within one edit
+// of the field's name (two for names of five or more letters, a swap of
+// neighbours counting as one), and the value must suit that field. Only the
+// fields named in `among` are suggested.
+export function nearMiss(word, specs, among = Object.keys(specs)) {
+  const colon = word.indexOf(':'), key = word.slice(0, colon), value = word.slice(colon + 1);
+  if (!/^[A-Za-z][A-Za-z-]+$/.test(key) || value.startsWith('//') || Object.hasOwn(specs, key)) return null;
+  const close = among.filter(name => name.length > 1).map(name => [name, distance(key.toLowerCase(), name)])
+    .filter(([name, far]) => far <= (name.length >= 5 ? 2 : 1) && !readField(specs, name, word, value).error).sort((a, b) => a[1] - b[1]);
+  return close.length ? `${close[0][0]}:${value}` : null;
+}
+// Edit distance, counting a swap of neighbours as one edit.
+function distance(a, b) {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+  }
+  return rows[a.length][b.length];
+}

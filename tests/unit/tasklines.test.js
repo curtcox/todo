@@ -73,3 +73,14 @@ test('GitHub and Obsidian lists get the same warnings', async () => {
   assert.deepEqual(messages(await build('- [ ] Ship ib:x', { format: 'gfm' })), ['warning 1: “ib:x” is not a field. Did you mean “id:x”?']);
   assert.deepEqual(messages(await build('- [ ] Ship afer:y 📅 2027-01-01', { format: 'obsidian' })), ['warning 1: “afer:y” is not a field. Did you mean “after:y”?']);
 });
+test('todo.txt warns on a misspelled field anywhere on the line', async () => {
+  const model = await build('Call dur:2027-01-01 +home\nFix Due:2027-01-02\nShip aftr:base est:3h\nPay strat:2027-02-01', { format: 'todotxt' });
+  assert.deepEqual(messages(model), ['warning 1: “dur:2027-01-01” is not a field. Did you mean “due:2027-01-01”?',
+    'warning 2: “Due:2027-01-02” is not a field. Did you mean “due:2027-01-02”?', 'warning 3: “aftr:base” is not a field. Did you mean “after:base”?',
+    'warning 4: “strat:2027-02-01” is not a field. Did you mean “start:2027-02-01”?']);
+  assert.equal(model.tasks[0].title, 'Call dur:2027-01-01'); assert.equal(model.tasks[0].due, null);
+});
+test('todo.txt keeps quiet about other tools’ keys, times, links and bad values', async () => {
+  const model = await build('Hide h:1 uid:42 di:x pid:7\nMeet at 10:30 tt:2027-01-01\nSee http://e.org/x ftp://e.org\nPlan dur:soon rc:weekly', { format: 'todotxt' });
+  assert.deepEqual(messages(model), []);
+});

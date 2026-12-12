@@ -1,8 +1,11 @@
 import { emptyTask } from '../../model/task.js';
-import { TASK_FIELDS, readField, assignFields } from '../fields.js';
+import { TASK_FIELDS, readField, assignFields, nearMiss } from '../fields.js';
 // todo.txt, with topydo's id:, p: and t: tags and this app's extensions.
 const any = text => text;
 const SPECS = { ...TASK_FIELDS, id: ['key', any], p: ['parentKey', any], t: TASK_FIELDS.start, rec: ['recurrence', any], pri: ['priority', text => { if (!/^[A-Z]$/.test(text)) throw new Error('is not a priority letter'); return text; }] };
+// Other tools add their own keys (h:1, uid:), so only fields whose values are
+// checked are suggested for a misspelled key.
+const CHECKED = Object.keys(SPECS).filter(name => SPECS[name][1] !== any);
 const DATE = String.raw`\d{4}-\d\d-\d\d`;
 const DONE = new RegExp(`^x (?:(${DATE}) )?(?:(${DATE}) )?`), OPEN = new RegExp(`^(?:\\(([A-Z])\\) )?(?:(${DATE}) )?`);
 
@@ -22,6 +25,7 @@ export function todotxt(src) {
       const colon = word[0].indexOf(':'), read = colon > 0 && readField(SPECS, word[0].slice(0, colon), word[0], word[0].slice(colon + 1));
       const at = from + match[0].length + word.index, span = { from: at, to: at + word[0].length };
       if (read?.error) warn(read.error);
+      if (read === null) { const meant = nearMiss(word[0], SPECS, CHECKED); if (meant) warn(`“${word[0]}” is not a field. Did you mean “${meant}”?`); }
       if (read && !read.error) { fields.push({ ...read, ...span }); spans[read.key] ??= span; }
       else if (/^[+@]\S/.test(word[0])) task.tags.push(word[0]);
       else words.push(word[0]);
