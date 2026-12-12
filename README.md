@@ -13,6 +13,8 @@ See [the plan](PLAN.md).
   iCalendar and Mermaid, and converting between them
 - [Asking an AI](docs/ai.md): optional, with your own chat or account
 - [Links](docs/url-format.md): what a link contains
+- [Tracking agent work](docs/agent-tracking.md): an evaluation of Tasklines files
+  for development done by coding agents
 
 ## Run locally
 
