@@ -1,0 +1,384 @@
+# Converting a repository to Tasklines
+
+A repeatable procedure for moving an existing repository's work tracking into a
+`TASKS.md` [Tasklines](formats/tasklines.md) list. The tools and rules it sets up
+are explained in [Tracking agent work](agent-tracking.md); this page only says
+what to do, in order.
+
+It is written for a coding agent working in the target repository, with the
+owner (`@curt`) reviewing. Follow it in order. Where a step says to stop and ask,
+ask the owner and wait.
+
+## What you end with
+
+- `TASKS.md` at the root: the only record of what is done, in progress and left.
+- The old status record (`STATUS.md`, a `TODO.md` checklist and the like) gone,
+  and every reference to it pointing at `TASKS.md` instead.
+- A Work tracking section in `AGENTS.md`.
+- The command line, `tasklines`, pinned to a release of
+  [curtcox/todo](https://github.com/curtcox/todo).
+- Claude Code hooks in `.claude/settings.json`: the session starts with
+  `next --who claude`, and every edit to `TASKS.md` is checked.
+- A CI workflow that runs `check --strict` on `TASKS.md`.
+- One commit with all of it, so there is never a moment with two sources of truth.
+
+## Fixed choices
+
+These were decided once for every repository. Don't reopen them during a
+conversion.
+
+| Question | Answer |
+| --- | --- |
+| What happens to `STATUS.md`? | It is replaced by `TASKS.md` and deleted. Its row IDs become task names: row `L19` is `^L19`. |
+| What happens to plans in `todo/`, `TODO/` and `done/`? | They stay, as design documents. Tasks link to them in notes. |
+| Who is declared? | `@curt` and `@claude`, plus resources for outside services and other repositories. |
+| How is the command line run? | A devDependency where there is a `package.json`; `npx` from GitHub where there is not. Both pinned to the same tag. |
+| GitHub issues | Stay where they are. They are not imported unless the owner says so. |
+
+## 0. Before you start
+
+1. Work from an up-to-date, clean checkout, on the branch the repository's own
+   rules say to work on.
+2. Check `node --version` is 22.12 or later.
+3. Find the latest release tag of the command line, and use it everywhere this
+   page says `TAG`:
+
+   ```bash
+   git ls-remote --tags https://github.com/curtcox/todo | sed 's|.*refs/tags/||' | sort -V | tail -1
+   ```
+
+4. Read the repository's `AGENTS.md` and `CLAUDE.md`. Its rules for commits,
+   tests and pushing still apply.
+
+## 1. Find what tracks work today
+
+```bash
+ls STATUS.md TASKS.md TODO.md TODO todo todo.txt PLAN.md ROADMAP.md done 2>/dev/null
+grep -rlE 'STATUS\.md|TODO\.md|todo\.txt' --exclude-dir=node_modules --exclude-dir=.git .
+gh issue list --state open --limit 20
+```
+
+Sort what you find into these:
+
+| Found | What it becomes |
+| --- | --- |
+| `STATUS.md` with rows and IDs | Tasks, one per row (step 3) |
+| A Markdown checklist (`TODO.md`, the checklist part of `PLAN.md`) | Tasks; boxes keep their state |
+| `todo.txt` | Tasks; its priorities, contexts and projects become `pri:`, tags and sections |
+| `todo/<plan>.md`, `TODO/<plan>.md`, `done/<plan>.md` | Stay as they are; linked from task notes |
+| A plan's numbered steps or checklist of remaining work | Stay in the plan as the how-to. Whether they are done is told by `TASKS.md` only (step 5) |
+| `TODO` and `FIXME` comments in code | Stay in the code. Don't sweep them in |
+| Open GitHub issues | Stay in GitHub. Mention the count to the owner |
+| A `TASKS.md` already | The repository is converted; skip to step 6 and check the wiring |
+
+**Stop and ask** if:
+
+- there is more than one status record and they disagree;
+- the status is a matrix rather than a list, for example items down the side and
+  stages across the top, with a mark in each cell (`money-problems` tracks
+  episodes this way). Propose a shape, such as one task per item with a part per
+  unfinished stage, and wait;
+- nothing tracks work at all. Ask what open work to start the list with.
+
+## 2. Install the command line
+
+With a `package.json`:
+
+```bash
+npm install --save-dev github:curtcox/todo#TAG
+npx tasklines --help
+```
+
+The package is named `todo` in `devDependencies`; the command is `tasklines`.
+
+Without a `package.json`, don't add one. Run it as:
+
+```bash
+npx --yes github:curtcox/todo#TAG --help
+```
+
+The rest of this page writes `tl` for whichever of the two applies.
+
+## 3. Write TASKS.md
+
+Start from this skeleton. Keep the header short; the rules go in `AGENTS.md`.
+
+```markdown
+# <Project>: work
+
+The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/TAG/docs/formats/tasklines.md).
+Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
+
+- @curt Owner can:decide,review,release,secrets,ops,legal
+- @claude Coding agent can:js,tests,docs
+
+## <First section>
+
+- [ ] …
+```
+
+- Give `@claude` the languages the repository is written in (`js`, `python`,
+  `css`, `shell`…), plus `tests,docs`.
+- Add a resource line for each outside service or other repository that work
+  waits on: `- @tally The shared ledger, in ../tally`. Give it `can:` only for
+  what it already provides. See
+  [External services](agent-tracking.md#external-services) and
+  [Several repositories](agent-tracking.md#several-repositories).
+- Keep useful status prose (the date last audited, what is in production, the
+  overall state) as plain lines under the header. Drop the symbol legend and the
+  rules for keeping the file current: `AGENTS.md` replaces them.
+
+### From STATUS.md
+
+Keep its sections, their order and any line of prose under a section heading.
+Read each table's header row first: the columns differ between repositories,
+and some put the ID inside the item text (`A1 in-person pairing …`) or at its
+end (`… (T19)`).
+
+Each row becomes one task:
+
+```markdown
+- [/] TAKE IT DOWN Act removal process for non-consensual intimate images ^L19 needs:legal who:curt
+  Built in code: dispute reason, alerts, admin page, notice at /take-it-down.html.
+  Left: set ALERT_WEBHOOK_URL (S3); confirm the notice wording (docs/legal-review.md item 8).
+```
+
+| Row | Task |
+| --- | --- |
+| ID | The name, as written: `^L19`, `^D4`, `^A1`. Names are case-sensitive and must be unique. A row without an ID gets a short name made from its title |
+| Item | The title, unchanged in meaning. Move anything after the first clause into a note |
+| Notes / reference column, and any text after the status symbol | Notes: indented lines under the task. Split a long cell into a few lines at sentence ends. No note line may start with `- `, or it becomes a part |
+| ✅ | `[x]`. Add `done:` only if the row or `git log` gives the date; never guess one |
+| ✅ but superseded, dropped or "not needed" | `[-]`, with the reason as a note |
+| 🚧 | `[/]`. Add `who:` only if the row names who |
+| 🟨 (built; a live or owner step remains) | `[/] … who:curt`, with a note starting `Left:`. If code work also remains, add it as a part without `who:`, so it shows in `next --who claude` |
+| ⬜ | `[ ]` |
+| ❓, or any decision row (`D…`) still open | `[ ] … needs:decide who:curt` |
+| Owner `code` | No `who:`. Anyone who can may do it |
+| Owner `ops` | `who:curt needs:ops #external` |
+| Owner `legal` | `who:curt needs:legal` |
+| Two owners (`code/ops`) | The person's fields, plus a part for the code if it is not done |
+
+Turn waiting into fields only where the row says so plainly: "Do last" becomes
+`after:` the other open tasks of its section; "needs S3" or "after L24 is live"
+becomes `after:S3` or `after:L24`. Leave other mentions of IDs as text. A wait on
+another repository's row (`tally B8`) stays text, or becomes an `#external` task
+assigned to that repository's resource, which the work waits on with `after:`.
+
+Bullet lists in `STATUS.md` that are not tables ("Open owner decisions",
+"Remaining") become tasks too, in sections of the same names.
+
+### From checklists and todo.txt
+
+Copy the items, keeping their boxes. Give a name to every open item that
+anything waits on, or that an agent will work on; turn "after X" and "blocked by
+X" in the text into `after:`. Nested items become parts.
+
+### Rules while writing
+
+- One task per line, fields at the end. Never wrap a task line.
+- Names are permanent: keep every old ID, even of finished rows, so commits that
+  cite `L19` still find `^L19`. Keep finished rows in their sections; archiving
+  comes later, by whole sections (see
+  [Policies](agent-tracking.md#policies)).
+- No secrets anywhere: name the capability (`needs:"npm token"`), not the value.
+
+## 4. Check the list
+
+```bash
+tl check --strict TASKS.md
+tl next --who claude
+tl next --limit 0
+```
+
+- `check --strict` must pass. A warning about a field that is not a field
+  usually means a typo or a word that needs escaping (`due\:diligence`).
+- Every row must have arrived. Before deleting `STATUS.md`, check every ID it
+  holds is a name in `TASKS.md`. For IDs in the first column:
+
+  ```bash
+  for id in $(grep -oE '^\| *[A-Z]+[0-9]+ *\|' STATUS.md | tr -d '| '); do
+    grep -qE "\^$id( |$)" TASKS.md || echo "missing $id"
+  done
+  ```
+
+  Adapt the pattern where the IDs sit elsewhere. Where rows have no IDs, compare
+  the number of status rows with the task count `check` prints.
+- Read `next --who claude`. It should list the code work that is ready, and
+  nothing that is the owner's. If it lists owner work, that task lacks `who:curt`.
+- Run `tl show` on two or three blocked tasks and check the reasons are right.
+
+## 5. Retire the old record
+
+1. Delete `STATUS.md` (or the old checklist) with `git rm`.
+2. Change every reference found in step 1: `AGENTS.md`, `CLAUDE.md`, `README.md`,
+   `.github/copilot-instructions.md`, docs, plans, scripts, tests. "Its STATUS
+   row" becomes "its task in `TASKS.md`"; "the `L…` rows" stays as is, since the
+   names did not change.
+3. Replace a script that summarized the old file, such as `npm run status`, with
+   `tl next --limit 0`, and remove the script. If tests read the old file, ask the
+   owner before deleting them.
+4. In plans, replace status kept in the plan ("Status: in progress", a checked-off
+   step list) with a link to the task: "Tracked as `^L22` in TASKS.md". Leave the
+   design and the steps themselves.
+5. Replace the repository's old "Plans and status" rules in `AGENTS.md` with the
+   section in step 6. Keep what is still true of plans: they are written to be
+   picked up cold, and move to `done/` when finished, in the same commit that
+   ticks their task.
+
+## 6. Add the agent rules to AGENTS.md
+
+Add this section, filling in how `tl` is run (step 2). Keep anything
+repository-specific the old rules said that still holds, such as which work needs
+the owner.
+
+````markdown
+## Work tracking
+
+Work is tracked in [TASKS.md](TASKS.md), a
+[Tasklines](https://github.com/curtcox/todo/blob/TAG/docs/formats/tasklines.md) list:
+the only record of what is done, in progress and left. Plans in `todo/` hold the
+design; their tasks link to them. Run the command line as `npx tasklines` (below
+as `tl`). Use it instead of editing the list by hand when it can make the change:
+its edits are read back and refused if anything else would change.
+
+1. At the start, `tl next --who claude` lists what you can do (a hook prints it).
+   `tl show REF` explains a task.
+2. Before working on a listed task, claim it: `tl start REF --who claude`. Commit
+   the claim on its own.
+3. Add a note for the next session only when there is something it needs:
+   `tl note REF "…"`, one line.
+4. Finish with evidence, in the commit with the work: `tl done REF --note "…"`.
+   Or give it back with a reason: `tl release REF --who claude --note "…"`. Name
+   the task's `^id` in the commit message.
+5. New work found along the way: `tl add "Title" [fields]`, with `after:` or
+   `needs:` if it waits on something. Don't start it unless asked.
+
+- Never tick a task assigned to someone else, or tagged `#external`; add a note
+  instead. Tasks needing secrets, dashboards, payment or legal decisions are
+  `who:curt`: prepare what can be prepared in code, then say what is left.
+- Never use `--force` to get past a refusal without saying why in a note.
+- Steps within one session stay in the session's own todo list, not here.
+- Never put secrets in the list. Name what is needed: `needs:"npm token"`.
+- CI runs `tl check --strict`, so the list must stay free of warnings.
+````
+
+In a repository without a `package.json`, write
+`npx --yes github:curtcox/todo#TAG` for `npx tasklines`. If `CLAUDE.md` only
+says `@AGENTS.md`, leave it.
+
+## 7. Add the Claude Code hooks
+
+Merge these into `.claude/settings.json`, keeping any hooks already there. Both
+use the installed command when `node_modules` has it and fall back to `npx` from
+GitHub otherwise, so they also work in a fresh clone and in a repository without
+a `package.json`. Put the real tag in both.
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -f TASKS.md ] || exit 0; tl() { if [ -x node_modules/.bin/tasklines ]; then node_modules/.bin/tasklines \"$@\"; else npx --yes github:curtcox/todo#TAG \"$@\"; fi; }; tl next --who claude || true",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qE '\"file_path\" *: *\"[^\"]*TASKS\\.md\"' || exit 0; cd \"$CLAUDE_PROJECT_DIR\" || exit 0; tl() { if [ -x node_modules/.bin/tasklines ]; then node_modules/.bin/tasklines \"$@\"; else npx --yes github:curtcox/todo#TAG \"$@\"; fi; }; tl check --strict TASKS.md >&2 || exit 2",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The `PostToolUse` hook checks only edits to `TASKS.md`, and exits 2 on a problem
+so the agent sees the message. Make sure `.claude/settings.json` is committed and
+not ignored (`git check-ignore .claude/settings.json` prints nothing).
+
+## 8. Add the CI check
+
+Add `.github/workflows/tasks.yml`. It is separate from the repository's own
+workflows, so it needs no knowledge of how they are built, and costs a few
+seconds.
+
+```yaml
+name: Tasks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+      - run: npx --yes github:curtcox/todo#TAG check --strict TASKS.md
+```
+
+Use the branch name the repository deploys from. If its `npm run check` (or
+equivalent) is what agents are told to run before committing, also add
+`tasklines check --strict TASKS.md` to it.
+
+## 9. Verify
+
+1. `tl check --strict TASKS.md` passes.
+2. Pipe-test the hooks, as Claude Code will run them:
+
+   ```bash
+   export CLAUDE_PROJECT_DIR="$PWD"
+   jq -r '.hooks.SessionStart[0].hooks[0].command' .claude/settings.json | sh
+   echo '{"tool_input":{"file_path":"'"$PWD"'/TASKS.md"}}' | sh -c "$(jq -r '.hooks.PostToolUse[-1].hooks[0].command' .claude/settings.json)"; echo "exit $?"
+   echo '{"tool_input":{"file_path":"'"$PWD"'/README.md"}}' | sh -c "$(jq -r '.hooks.PostToolUse[-1].hooks[0].command' .claude/settings.json)"; echo "exit $?"
+   ```
+
+   The first prints the `next` list. The second prints the check line and exit 0.
+   The third prints nothing and exit 0. Then break a field in `TASKS.md`
+   (`after:` to `afer:`), run the second again, expect exit 2, and undo it.
+   (`[-1]` assumes the Tasklines hook is the last `PostToolUse` entry.)
+3. `grep -rn 'STATUS\.md' --exclude-dir=node_modules --exclude-dir=.git .` finds
+   nothing that still treats it as live.
+4. Run the repository's own tests and checks, as its `AGENTS.md` says.
+
+## 10. Commit and report
+
+Commit everything in one commit, `Track work in TASKS.md (Tasklines)`, and push
+if the repository's rules say to. After the push, check the Tasks workflow
+passed.
+
+Tell the owner:
+
+- how many tasks, how many open, and what `next --who claude` lists;
+- rows that needed judgement: mixed owners, guessed waits, superseded rows made
+  `[-]`, anything without an ID;
+- references changed, and scripts or tests removed;
+- open GitHub issues, if any, that are not in the list.
+
+## Later: moving to a new release
+
+To move a repository to a newer `TAG`, change it in every place it appears
+(`package.json` and the lock file via `npm install --save-dev github:curtcox/todo#NEW`,
+`.claude/settings.json`, `.github/workflows/tasks.yml`, the links in `TASKS.md` and
+`AGENTS.md`), then run `tl check --strict TASKS.md`:
+
+```bash
+grep -rn 'curtcox/todo' --exclude-dir=node_modules --exclude-dir=.git .
+```

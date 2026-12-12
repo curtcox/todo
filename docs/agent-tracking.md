@@ -315,6 +315,9 @@ npx --yes github:curtcox/todo#v0.1.0 next --who claude
 The package holds only the command line, `src/` and the Fragment Kit code that
 `link` loads; a test checks it holds every file the command line imports.
 
+To convert a repository step by step, including its hooks, CI and an existing
+`STATUS.md`, follow [Converting a repository to Tasklines](adopting-tasklines.md).
+
 Run it:
 
 - **In CI** on any repository with a `TASKS.md`, with `--strict` once the list

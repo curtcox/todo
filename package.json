@@ -18,7 +18,8 @@
     "vendor/fragment-kit-v*/vendor/**",
     "vendor/fragment-kit-v*/LICENSE",
     "docs/formats/tasklines.md",
-    "docs/agent-tracking.md"
+    "docs/agent-tracking.md",
+    "docs/adopting-tasklines.md"
   ],
   "scripts": {
     "dev": "node vendor/fragment-kit-v0.8.1/tools/serve.mjs --port 4180",

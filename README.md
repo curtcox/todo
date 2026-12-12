@@ -57,7 +57,8 @@ node scripts/tasklines.mjs done some-task --note "Merged in abc123"
 ```
 
 Other repositories install it from GitHub, pinned to a release tag, and run it as `tasklines`
-(see [In another repository](docs/agent-tracking.md#in-another-repository)):
+(see [In another repository](docs/agent-tracking.md#in-another-repository);
+[Converting a repository to Tasklines](docs/adopting-tasklines.md) is the full procedure):
 
 ```sh
 npm install --save-dev github:curtcox/todo#v0.1.0

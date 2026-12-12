@@ -39,6 +39,8 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   renew edit kind in src/edit (Tasklines only, re-read checks done today); done renews repeating tasks; tests in edit.test.js and tasklines-cli.test.js
 - [x] Make the command line installable from GitHub ^cli-install after:cli-home needs:js who:claude done:2026-12-12
   bin tasklines + files in package.json; npx github:curtcox/todo#470e1ca and a devDependency install both ran next, link and edits in a scratch repo; package and link tests in tasklines-cli.test.js; docs in agent-tracking.md and README
+- [x] Write a procedure for converting a repository to Tasklines ^adopt-guide needs:docs who:claude done:2026-12-12
+  docs/adopting-tasklines.md; hooks, CI command and a STATUS.md conversion tried in a scratch repo on v0.1.0; skill adopt-tasklines in ~/.claude/skills
 
 ## Formats and testing
 
