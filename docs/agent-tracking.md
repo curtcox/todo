@@ -6,8 +6,9 @@ across one or more repositories and the external services they depend on. It
 says how such files are best used today, where the format and tools fall short,
 and which additions look worth making.
 
-Nothing here changes the format. Proposals are marked as such. Two of the
-recommendations are built: the near-miss warnings and the `check` command.
+Nothing here changes the format. Proposals are marked as such. Three of the
+recommendations are built: the near-miss warnings, the `check` command, and the
+`next` and `show` queries.
 
 ## Verdict
 
@@ -25,9 +26,9 @@ Two things stopped it being reliable for agents:
    title text, without a warning (see [Failure modes](#failure-modes)).
    *Fixed:* near-miss and hidden fields now warn.
 2. **Only the browser app read the model.** An agent had to read the file by
-   eye and could not check its own edits. *Partly fixed:* a command-line `check`
-   now validates a file. A `next` query, to ask what is ready, is the largest
-   remaining gap.
+   eye and could not check its own edits. *Fixed for reading:* `check`
+   validates a file, `next` says what can be worked on, and `show` explains one
+   task. Edits are still made by hand.
 
 Both were cheap because the pipeline is DOM-free and runs in Node.
 Cross-repository references are worth adding only once several repositories
@@ -38,7 +39,7 @@ are really tracked this way.
 | Conventions and an agent protocol in `AGENTS.md` | Yes, now | None |
 | `check` command, run by CI and by agent hooks | Yes; **built** | Small |
 | Warn on near-miss and swallowed fields, in the parser | Yes; **built** | Small |
-| `next` / `show` queries with JSON output | Yes | Small |
+| `next` / `show` queries with JSON output | Yes; **built** | Small |
 | Verified edit commands (`start`, `done`, `note`, `add`) | Yes | Medium |
 | External prerequisites as capabilities of resources | Yes, as a convention | None |
 | A `ref:` field for issue, PR and commit links | Probably | Small |
@@ -183,7 +184,8 @@ These need no code. They belong in the project's `AGENTS.md`.
 
 ### A session protocol for agents
 
-1. Pull, then read the ready tasks for yourself and your capabilities.
+1. Pull, then list what you can work on: `next --who claude`. Use `show` on
+   a task before starting it.
 2. Claim one, commit the claim.
 3. Work. Record in notes only what the next session needs.
 4. Tick with evidence, or release with a note. Commit with the task's `^id` in
@@ -243,7 +245,7 @@ Treat each service as a resource, and what it must provide as capabilities:
 
 ## Tools and enhancements
 
-In the order worth building. The first two are built.
+In the order worth building. The first three are built.
 
 ### 1. A `check` command
 
@@ -317,14 +319,68 @@ not have these warnings yet.
 
 ### 3. `next` and `show`, with JSON
 
-- `next [--who claude] [--can js,tests]` lists ready tasks, best first (priority,
-  then due date, then order in the file).
-- `show <id>` gives one task, its state, what blocks it and its notes.
-- `--json` on both, using the model's plain data, so an agent reads a few
-  hundred bytes instead of the whole file.
+*Built*, in the same script. Both read `TASKS.md` unless given a file, and take
+`--json`, `--format` and `--today` like `check`.
 
-A `SessionStart` hook can print `next --who claude` so each session begins with
-its options.
+**`next [--who name] [--can a,b] [--limit n]`** lists tasks that can be worked
+on now: ready or in progress, and with no unfinished parts (the parts are the
+work). Those in progress come first, then by priority, due date and order in the
+file. It shows ten unless told otherwise; `--limit 0` shows all.
+
+For the [example list](#one-repository) above:
+
+```text
+$ node scripts/tasklines.mjs next --who claude
+TASKS.md:13: [ ] Warn on near-miss fields (part of ^check)
+```
+
+*Add a check command* is in progress, but its remaining part is the work, so
+the part is listed. *Add next and show* waits for it.
+
+With `--who`, it lists that person's tasks and unassigned tasks they can do:
+every need is one of their capabilities or is provided by a finished task.
+Their capabilities come from their `- @name can:` line, or from `--can`. Tasks
+assigned to someone else are left out. Priorities are compared across formats:
+`highest` to `lowest`, letters with `A` highest, and runs of `!`.
+
+**`show REF`** explains one task, found by `^name` or by any line it spans
+(the innermost task wins, so a part's line finds the part, and a note's line
+finds the task it is under):
+
+```text
+$ node scripts/tasklines.mjs show npm
+TASKS.md:16: [ ] Publish to npm ^npm who:curt needs:"npm token"
+State: blocked
+Section: Command-line tools
+Held up because it:
+  - waits for ^check “Add a check command” (line 11, active)
+  - waits for ^next “Add next and show” (line 15, blocked)
+  - needs “npm token”, which nobody and nothing provides
+Problems:
+  - warning: Nobody and nothing provides “npm token”.
+Notes:
+  Needs an npm account and token; nobody has one yet.
+```
+
+It also lists the task's parts, its progress and what it holds up.
+`--json` gives the same as data, with each reason both in words and as fields.
+
+If the list has errors, both say so on standard error and still answer, so JSON
+on standard output stays clean. A missing task exits 1.
+
+A Claude Code `SessionStart` hook prints its output into the new session, so
+each session can begin with its options:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [{
+      "hooks": [{ "type": "command",
+        "command": "if [ -f TASKS.md ]; then node \"$TODO/scripts/tasklines.mjs\" next --who claude; fi" }]
+    }]
+  }
+}
+```
 
 ### 4. Verified edit commands
 
@@ -399,7 +455,8 @@ it says what is missing, not only what comes first.
 2. ~~Add near-miss warnings to the parser, and the `check` command.~~ Done.
    Add the CI step and Claude Code hook in each repository that adopts a
    `TASKS.md`.
-3. Add `next` and `show` with JSON, and a session-start hook.
+3. ~~Add `next` and `show` with JSON.~~ Done. Add the session-start hook where
+   a `TASKS.md` is adopted.
 4. Add verified edit commands, extending `src/edit/` with its re-read check.
 5. Decide on `ref:` and on cross-file names from what steps 1 to 4 show.
 

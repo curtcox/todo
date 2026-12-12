@@ -48,6 +48,8 @@ command line (see [Tracking agent work](docs/agent-tracking.md#1-a-check-command
 
 ```sh
 node scripts/tasklines.mjs check TASKS.md
+node scripts/tasklines.mjs next --who claude
+node scripts/tasklines.mjs show some-task
 ```
 
 ## License
