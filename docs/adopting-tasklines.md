@@ -37,14 +37,16 @@ conversion.
 
 ## 0. Before you start
 
-1. Work from an up-to-date, clean checkout, on the branch the repository's own
-   rules say to work on.
+1. Work from a clean checkout, on the branch the repository's own rules say to
+   work on, and bring it up to date first: `git pull --ff-only`. Pull again
+   before committing (step 10): a conversion touches `AGENTS.md`, which others
+   edit often.
 2. Check `node --version` is 22.12 or later.
 3. Find the latest release tag of the command line, and use it everywhere this
    page says `TAG`:
 
    ```bash
-   git ls-remote --tags https://github.com/curtcox/todo | sed 's|.*refs/tags/||' | sort -V | tail -1
+   git ls-remote --tags --refs https://github.com/curtcox/todo | sed 's|.*refs/tags/||' | sort -V | tail -1
    ```
 
 4. Read the repository's `AGENTS.md` and `CLAUDE.md`. Its rules for commits,
@@ -79,6 +81,8 @@ Sort what you find into these:
   episodes this way). Propose a shape, such as one task per item with a part per
   unfinished stage, and wait;
 - nothing tracks work at all. Ask what open work to start the list with.
+
+On macOS `TODO` and `todo` are the same folder, so `ls` may list it twice.
 
 ## 2. Install the command line
 
@@ -135,6 +139,12 @@ Read each table's header row first: the columns differ between repositories,
 and some put the ID inside the item text (`A1 in-person pairing …`) or at its
 end (`… (T19)`).
 
+A status file of more than a dozen rows is best converted by a short script you
+write for the purpose (it does not belong in the repository): it reads the
+tables, writes one task per row with its notes, and takes the judgement calls
+below from a small table of per-row overrides. That avoids copying errors, and
+the overrides are the list of judgement calls to report in step 10.
+
 Each row becomes one task:
 
 ```markdown
@@ -147,16 +157,20 @@ Each row becomes one task:
 | --- | --- |
 | ID | The name, as written: `^L19`, `^D4`, `^A1`. Names are case-sensitive and must be unique. A row without an ID gets a short name made from its title |
 | Item | The title, unchanged in meaning. Move anything after the first clause into a note |
-| Notes / reference column, and any text after the status symbol | Notes: indented lines under the task. Split a long cell into a few lines at sentence ends. No note line may start with `- `, or it becomes a part |
+| Notes / reference column, and any text after the status symbol | Notes: indented lines under the task, one sentence per line (split at `. `, not at `;`). No note line may start with `- `, or it becomes a part |
+| A row with more cells than the header | Join the extra cells into the notes; check the table by eye, since a stray `\|` makes one |
 | ✅ | `[x]`. Add `done:` only if the row or `git log` gives the date; never guess one |
-| ✅ but superseded, dropped or "not needed" | `[-]`, with the reason as a note |
+| ✅ but superseded, dropped or "not needed" before it was done | `[-]`, with the reason as a note |
+| ✅ and done, then superseded later | `[x]`; the row's text already says what replaced it |
 | 🚧 | `[/]`. Add `who:` only if the row names who |
-| 🟨 (built; a live or owner step remains) | `[/] … who:curt`, with a note starting `Left:`. If code work also remains, add it as a part without `who:`, so it shows in `next --who claude` |
+| 🟨 (built; a live or owner step remains) | `[/]`. Read what the row says is left. All of it the owner's: add `who:curt` (and the owner fields below). Some of it code: add a part per piece of code work without `who:`, and a part with `who:curt` for the owner's piece; the task itself gets no `who:`. All of it code: no `who:` |
 | ⬜ | `[ ]` |
 | ❓, or any decision row (`D…`) still open | `[ ] … needs:decide who:curt` |
 | Owner `code` | No `who:`. Anyone who can may do it |
 | Owner `ops` | `who:curt needs:ops #external` |
 | Owner `legal` | `who:curt needs:legal` |
+| Owner `owner`, or a decision | `who:curt needs:decide` |
+| No owner (`—`), such as a standing "add a row per request" | `who:curt`, so agents leave it alone |
 | Two owners (`code/ops`) | The person's fields, plus a part for the code if it is not done |
 
 Turn waiting into fields only where the row says so plainly: "Do last" becomes
@@ -164,6 +178,16 @@ Turn waiting into fields only where the row says so plainly: "Do last" becomes
 becomes `after:S3` or `after:L24`. Leave other mentions of IDs as text. A wait on
 another repository's row (`tally B8`) stays text, or becomes an `#external` task
 assigned to that repository's resource, which the work waits on with `after:`.
+
+**Keep notes short enough to read in `tl show`.** A row whose cell runs to many
+sentences of history, or paragraphs after a table that log one row's progress,
+move verbatim to a file in `todo/` named for the row's topic, under a heading
+that says where they came from. The task keeps a note linking to it, and keeps
+the row's own cell as notes when that is a reasonable length.
+
+A part whose work is in another repository (bumping a pin there, adopting
+something there) stays a part here, with a note naming the repository. It shows
+in this repository's `next`, so it is not forgotten.
 
 Bullet lists in `STATUS.md` that are not tables ("Open owner decisions",
 "Remaining") become tasks too, in sections of the same names.
@@ -211,10 +235,15 @@ tl next --limit 0
 ## 5. Retire the old record
 
 1. Delete `STATUS.md` (or the old checklist) with `git rm`.
-2. Change every reference found in step 1: `AGENTS.md`, `CLAUDE.md`, `README.md`,
-   `.github/copilot-instructions.md`, docs, plans, scripts, tests. "Its STATUS
-   row" becomes "its task in `TASKS.md`"; "the `L…` rows" stays as is, since the
-   names did not change.
+2. Change every reference to this repository's status file: `AGENTS.md`,
+   `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md`, docs, plans,
+   scripts, tests and code comments. Search for the bare word too
+   (`grep -rn STATUS`), since rows are often cited as `STATUS L3`. "Its STATUS
+   row" becomes "its task in `TASKS.md`"; "(STATUS L3)" becomes "(task L3)".
+   Leave alone citations of *another* repository's status (`DBA STATUS B17`),
+   vendored code, and names that merely contain the word (`MAX_STATUS_INDEX`).
+   In dated records such as acceptance evidence, change only the line that
+   points at the file.
 3. Replace a script that summarized the old file, such as `npm run status`, with
    `tl next --limit 0`, and remove the script. If tests read the old file, ask the
    owner before deleting them.
@@ -360,15 +389,22 @@ equivalent) is what agents are told to run before committing, also add
 
 ## 10. Commit and report
 
-Commit everything in one commit, `Track work in TASKS.md (Tasklines)`, and push
-if the repository's rules say to. After the push, check the Tasks workflow
-passed.
+Pull first (`git pull --rebase`); if `AGENTS.md` conflicts, keep both the new
+Work tracking section and whatever others added, and fix any `STATUS` citations
+in what they added. Commit everything in one commit,
+`Track work in TASKS.md (Tasklines)`.
+
+Before pushing, look at what a push to that branch starts
+(`grep -n -A3 '^on:' .github/workflows/*.yml`). If it deploys to production, as
+it does in several of these repositories, ask the owner before pushing, even
+though the change is to docs and tooling. Otherwise push if the repository's
+rules say to. After the push, check the Tasks workflow passed.
 
 Tell the owner:
 
 - how many tasks, how many open, and what `next --who claude` lists;
-- rows that needed judgement: mixed owners, guessed waits, superseded rows made
-  `[-]`, anything without an ID;
+- rows that needed judgement: mixed owners, parts you created, guessed waits,
+  superseded rows, text moved to `todo/`, anything without an ID;
 - references changed, and scripts or tests removed;
 - open GitHub issues, if any, that are not in the list.
 

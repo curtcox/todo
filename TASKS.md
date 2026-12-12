@@ -41,6 +41,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   bin tasklines + files in package.json; npx github:curtcox/todo#470e1ca and a devDependency install both ran next, link and edits in a scratch repo; package and link tests in tasklines-cli.test.js; docs in agent-tracking.md and README
 - [x] Write a procedure for converting a repository to Tasklines ^adopt-guide needs:docs who:claude done:2026-12-12
   docs/adopting-tasklines.md; hooks, CI command and a STATUS.md conversion tried in a scratch repo on v0.1.0; skill adopt-tasklines in ~/.claude/skills
+  Piloted on cronly 2026-12-12 (its commit f9dac5e, unpushed); fixes folded into the guide
 
 ## Formats and testing
 
