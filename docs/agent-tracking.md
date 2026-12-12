@@ -6,7 +6,8 @@ across one or more repositories and the external services they depend on. It
 says how such files are best used today, where the format and tools fall short,
 and which additions look worth making.
 
-Nothing here changes the format. Proposals are marked as such.
+Nothing here changes the format. Proposals are marked as such. Two of the
+recommendations are built: the near-miss warnings and the `check` command.
 
 ## Verdict
 
@@ -17,24 +18,26 @@ it states *why* a task is blocked: an unfinished dependency or a missing
 capability. Capabilities turn out to be a good way to say what an external
 service must provide before work can go on.
 
-Two things stop it being reliable for agents as it is:
+Two things stopped it being reliable for agents:
 
-1. **A typo is silent and spreads.** Fields are read from the right, so one
-   misspelled field ends the fields and turns everything to its left into title
-   text, without a warning (see [Failure modes](#failure-modes)).
-2. **Only the browser app reads the model.** An agent has to parse the file by
-   eye, so it cannot ask what is ready or check its own edits.
+1. **A typo was silent and spread.** Fields are read from the right, so one
+   misspelled field ended the fields and turned everything to its left into
+   title text, without a warning (see [Failure modes](#failure-modes)).
+   *Fixed:* near-miss and hidden fields now warn.
+2. **Only the browser app read the model.** An agent had to read the file by
+   eye and could not check its own edits. *Partly fixed:* a command-line `check`
+   now validates a file. A `next` query, to ask what is ready, is the largest
+   remaining gap.
 
-Both are cheap to fix because the pipeline is already DOM-free and runs in Node.
-A command-line `check` and `next`, plus a warning for near-miss fields, would
-make most of the difference. Cross-repository references are worth adding only
-once several repositories are really tracked this way.
+Both were cheap because the pipeline is DOM-free and runs in Node.
+Cross-repository references are worth adding only once several repositories
+are really tracked this way.
 
 | Approach | Worth it? | Cost |
 | --- | --- | --- |
 | Conventions and an agent protocol in `AGENTS.md` | Yes, now | None |
-| `check` command, run by CI and by agent hooks | Yes | Small |
-| Warn on near-miss and swallowed fields, in the parser | Yes | Small |
+| `check` command, run by CI and by agent hooks | Yes; **built** | Small |
+| Warn on near-miss and swallowed fields, in the parser | Yes; **built** | Small |
 | `next` / `show` queries with JSON output | Yes | Small |
 | Verified edit commands (`start`, `done`, `note`, `add`) | Yes | Medium |
 | External prerequisites as capabilities of resources | Yes, as a convention | None |
@@ -81,7 +84,8 @@ Coding agents differ from people in ways that change what a work list is for:
 
 ## Failure modes
 
-These were checked against the current parser.
+These were checked against the parser as it was when this was written. The
+first two now warn (see [Tools and enhancements](#tools-and-enhancements)).
 
 **A misspelled field swallows the fields before it.** In
 
@@ -92,13 +96,13 @@ These were checked against the current parser.
 `needs:deploy` is read, then `afer:cli` is not a field, so reading stops. The
 title becomes *Publish ^pub afer:cli*: the task loses its name and its
 dependency, and anything that waits on `pub` now gets a dangling-name warning
-on another line. There is no warning on this line itself. Per the guide, unknown
+on another line. There was no warning on this line itself. Per the guide, unknown
 words such as `color:red` "are just text", which is right for prose and wrong
 for an agent that meant a field.
 
 **A bad value does the same, with a warning that understates it.** In
 `- [ ] Tidy after:cli due:2026-13-01`, the bad date is reported, but `after:cli`
-also becomes title text, and that is not reported. The task shows as *ready*
+also becomes title text, and that was not reported. The task shows as *ready*
 when it was meant to wait.
 
 **Cross-file references dangle.** `after:other-repo-task` gives "No task is
@@ -239,33 +243,77 @@ Treat each service as a resource, and what it must provide as capabilities:
 
 ## Tools and enhancements
 
-In the order worth building.
+In the order worth building. The first two are built.
 
 ### 1. A `check` command
 
-`node scripts/tasklines.mjs check TASKS.md` parses, analyses and prints
-diagnostics, exiting non-zero on errors (and on warnings with `--strict`). The
-pipeline already runs in Node (`src/pipeline.js`), so this is a thin wrapper.
+*Built.* [`scripts/tasklines.mjs`](../scripts/tasklines.mjs) reads each file as
+the app does, through `src/pipeline.js`, and prints its problems one per line,
+in the `FILE:LINE: severity: message` form editors and agents can follow:
+
+```sh
+node scripts/tasklines.mjs check TASKS.md
+```
+
+```text
+TASKS.md:6: warning: “afer:cli” is not a field. Did you mean “after:cli”?
+TASKS.md:6: warning: “^pub” is read as text, because fields stop at “afer:cli”.
+TASKS.md: 3 tasks, 0 errors, 2 warnings (tasklines)
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--strict` | Fail on warnings too, not only errors. Information never fails |
+| `--json` | Print `{ ok, results: [{ file, format, tasks, people, diagnostics }] }` |
+| `--format id` | Read as this format. Markdown files default to Tasklines, others to Auto |
+| `--today YYYY-MM-DD` | The date to check against; the local date by default |
+
+It exits 0 when clean, 1 when a file fails, and 2 for bad arguments. It needs
+Node 22.12 and this repository, but nothing installed: another repository can
+run it from a checkout of this one.
 
 Run it:
 
-- **In CI** on any repository with a `TASKS.md`.
-- **As a Claude Code hook**: a `PostToolUse` hook on edits to `TASKS.md` runs it
-  and shows the agent its own mistakes at once.
+- **In CI** on any repository with a `TASKS.md`, with `--strict` once the list
+  is clean.
+- **As a Claude Code hook**, so an agent sees its own mistakes as it makes them.
+  A `PostToolUse` hook that exits 2 shows its error output to the agent. In the
+  repository's `.claude/settings.json`, with `TODO` set to a checkout of this
+  repository:
+
+  ```json
+  {
+    "hooks": {
+      "PostToolUse": [{
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command",
+          "command": "if [ -f TASKS.md ]; then node \"$TODO/scripts/tasklines.mjs\" check --strict TASKS.md >&2 || exit 2; fi" }]
+      }]
+    }
+  }
+  ```
+
 - **Before commit**, as a git hook, for people.
 
-### 2. Warnings for near-miss and swallowed fields
+### 2. Warnings for near-miss and hidden fields
 
-In the parser, so the app and the command line both see them:
+*Built*, in the Markdown reader, so the app, the command line, and GitHub and
+Obsidian lists all see them:
 
-- a word shaped like a field whose key is close to a known one (`afer:`,
-  `neds:`, `do:`) warns "did you mean `after:`?";
-- a title containing words that would have been fields had reading not stopped
-  warns which ones were lost and why.
+- a word at the end of a title whose name is one edit from a field's (two for
+  names of five letters or more, counting a swap of neighbours as one), and
+  whose value would suit that field, warns: “`afer:cli` is not a field. Did you
+  mean `after:cli`?” Requiring a suitable value keeps `set:union` or
+  `color:red` quiet;
+- fields that would have been read had reading not stopped warn: “`^pub` is
+  read as text, because fields stop at `afer:cli`.” This covers bad values too,
+  such as the `after:cli` before `due:2026-13-01`.
 
-This keeps the rule that unknown words are text, and the guide's
-`due\:diligence` escape still silences it. It fixes the worst failure for
-people too.
+Only the run of field-like words at the end of a title is examined, so prose
+earlier in the title never warns. Unknown words are still text, and an escape
+such as `due\:diligence` still silences a warning. None of the gallery
+examples gains a warning. Other formats with `key:value` words (todo.txt) do
+not have these warnings yet.
 
 ### 3. `next` and `show`, with JSON
 
@@ -348,8 +396,9 @@ it says what is missing, not only what comes first.
 
 1. Adopt the conventions and protocol in this repository's own `AGENTS.md`, with
    a `TASKS.md` for its next work. Learn from a few weeks of use.
-2. Add near-miss warnings to the parser, and the `check` command with a CI step
-   and a Claude Code hook.
+2. ~~Add near-miss warnings to the parser, and the `check` command.~~ Done.
+   Add the CI step and Claude Code hook in each repository that adopts a
+   `TASKS.md`.
 3. Add `next` and `show` with JSON, and a session-start hook.
 4. Add verified edit commands, extending `src/edit/` with its re-read check.
 5. Decide on `ref:` and on cross-file names from what steps 1 to 4 show.

@@ -57,3 +57,19 @@ test('source offsets point at the text', async () => {
   const { source } = (await build(src)).tasks[0];
   assert.equal(src[source.box], ' '); assert.equal(src.slice(source.fields.due.from, source.fields.due.to), 'due:2027-03-14'); assert.equal(src.slice(source.end), '\r\n');
 });
+test('a misspelled field warns with what was probably meant', async () => {
+  const model = await build('- [ ] Ship du:2027-01-01\n- [ ] Ship Due:2027-01-01\n- @ana cna:wiring\n- [ ] Use set:union\n- [ ] Paint color:red\n- [ ] Read due\\:diligence');
+  assert.deepEqual(messages(model), ['warning 1: “du:2027-01-01” is not a field. Did you mean “due:2027-01-01”?',
+    'warning 2: “Due:2027-01-01” is not a field. Did you mean “due:2027-01-01”?', 'warning 3: “cna:wiring” is not a field. Did you mean “can:wiring”?']);
+  assert.equal(model.tasks[0].title, 'Ship du:2027-01-01'); assert.equal(model.tasks[0].due, null);
+});
+test('fields hidden by a word that stops reading are reported', async () => {
+  const model = await build('- [ ] Publish ^pub afer:cli needs:deploy\n- [ ] Tidy after:pub due:2027-13-01\n- [ ] Plan ^p #x color:red\n- [ ] Fix #12 crash ^c\n- @ops can:deploy');
+  assert.deepEqual(messages(model), ['warning 1: “afer:cli” is not a field. Did you mean “after:cli”?', 'warning 1: “^pub” is read as text, because fields stop at “afer:cli”.',
+    'warning 2: “due:2027-13-01” is not a date like 2027-03-14, so it is read as text.', 'warning 2: “after:pub” is read as text, because fields stop at “due:2027-13-01”.',
+    'warning 3: “^p #x” are read as text, because fields stop at “color:red”.']);
+});
+test('GitHub and Obsidian lists get the same warnings', async () => {
+  assert.deepEqual(messages(await build('- [ ] Ship ib:x', { format: 'gfm' })), ['warning 1: “ib:x” is not a field. Did you mean “id:x”?']);
+  assert.deepEqual(messages(await build('- [ ] Ship afer:y 📅 2027-01-01', { format: 'obsidian' })), ['warning 1: “afer:y” is not a field. Did you mean “after:y”?']);
+});

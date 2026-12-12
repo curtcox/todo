@@ -41,6 +41,15 @@ npm run test:contracts   # with npm run dev running
 After changing public files, run `npm run gallery` (with `npm run dev` running)
 and then `npm run offline`.
 
+## Checking task lists in files
+
+Check task lists kept as files, such as a repository's `TASKS.md`, from the
+command line (see [Tracking agent work](docs/agent-tracking.md#1-a-check-command)):
+
+```sh
+node scripts/tasklines.mjs check TASKS.md
+```
+
 ## License
 
 MIT. Vendored code keeps its own licenses.

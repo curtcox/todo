@@ -71,6 +71,7 @@ function readWords(text, base, kind, flavor, warn) {
     fields.push({ ...field, ...span });
     rest = rest.slice(0, match.index).trimEnd();
   }
+  strayFields(rest, specs, pattern, flavor, kind, warn);
   // Pictures inside the title count too.
   const titleEnd = base + rest.length;
   rest = rest.replace(IMAGE, (raw, alt, url) => {
@@ -80,6 +81,39 @@ function readWords(text, base, kind, flavor, warn) {
     return ' ';
   });
   return { title: rest.replace(/\\([:#^!@])/g, '$1').replace(/[ \t]{2,}/g, ' ').trim(), titleEnd, fields };
+}
+// Words at the end of a title that look like fields but were not read as
+// fields: a misspelled key, or real fields hidden by a word to their right.
+const WORD = /(?:^|\s)((?:"[^"\n]*"|[^\s"])+)$/u, SHAPED = /^(?:[\^#!]\S|[A-Za-z][A-Za-z-]*:(?!\/\/)\S)/u;
+function strayFields(rest, specs, pattern, flavor, kind, warn) {
+  const words = [];
+  for (let text = rest, match; (match = WORD.exec(text)) && (SHAPED.test(match[1]) || isField(match[1], specs, pattern, flavor, kind) !== null); text = text.slice(0, match.index).trimEnd()) words.unshift(match[1]);
+  for (const word of words) { const meant = nearMiss(word, specs); if (meant) warn(`“${word}” is not a field. Did you mean “${meant}”?`); }
+  const lost = words.slice(0, -1).filter(word => isField(word, specs, pattern, flavor, kind));
+  if (lost.length) warn(`“${lost.join(' ')}” ${lost.length > 1 ? 'are' : 'is'} read as text, because fields stop at “${words.at(-1)}”.`);
+}
+// true for a good field, false for a field with a bad value, null for no field.
+function isField(word, specs, pattern, flavor, kind) {
+  if (pattern.exec(word)?.[1] !== word) return null;
+  const field = flavor.read?.(word, specs, kind) ?? readWord(word, specs);
+  return field ? !field.error : null;
+}
+// A known key a word's key was probably meant to be, with its value, if that value would be read.
+function nearMiss(word, specs) {
+  const colon = word.indexOf(':'), key = word.slice(0, colon), value = word.slice(colon + 1);
+  if (colon < 1 || Object.hasOwn(specs, key)) return null;
+  const close = Object.keys(specs).map(name => [name, distance(key.toLowerCase(), name)])
+    .filter(([name, far]) => far <= (name.length >= 5 ? 2 : 1) && !readField(specs, name, word, value).error).sort((a, b) => a[1] - b[1]);
+  return close.length ? `${close[0][0]}:${value}` : null;
+}
+// Edit distance, counting a swap of neighbours as one edit.
+function distance(a, b) {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+  }
+  return rows[a.length][b.length];
 }
 const VALUE = String.raw`(?:"[^"\n]*"|[^\s"])+`, PICTURE = String.raw`!\[[^\]\n]*\]\([^)\s]*\)`;
 export const wordPattern = (specs, extra = []) => new RegExp(String.raw`(?:^|\s)(${[PICTURE, `(?:${Object.keys(specs).join('|')}):${VALUE}`, ...extra].join('|')})$`, 'u');

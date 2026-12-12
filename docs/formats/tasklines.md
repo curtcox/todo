@@ -92,6 +92,18 @@ symbol: `due\:diligence`, `\#1`, `\^top`. Images may appear anywhere in the titl
 **Bad values warn and change nothing.** `due:tomorrow` stays in the title and
 is reported as a problem. Unknown words such as `color:red` are just text.
 
+Because reading stops at the first word that is not a field, a mistake there
+also turns the fields before it into title text. Both are reported:
+
+```markdown
+- [ ] Publish ^pub afer:base
+```
+
+warns that `afer:base` is not a field (*did you mean `after:base`?*), and that
+`^pub` is read as text because fields stop there. A word at the end of a title
+warns as a likely misspelling when its name is one or two letters from a field's
+and its value would suit that field. Escape it to keep it as text.
+
 **Names** (`^id`, `@name`) start with a letter and contain letters, digits, `_`
 and `-`. They are case-sensitive and must be unique; a repeated one is an error.
 
