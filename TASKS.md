@@ -22,8 +22,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Did claims, notes and evidence help? What was edited by hand, and why?
 - [ ] Decide on a ref: field for issue, PR and commit links ^ref-field after:review needs:decide who:curt
 - [ ] Decide whether cross-file names are needed ^cross-file after:review needs:decide who:curt
-- [ ] Decide where the command line lives ^cli-home needs:decide who:curt
+- [x] Decide where the command line lives ^cli-home needs:decide who:curt done:2026-12-12
   Here, run from a checkout, or a package other repositories can install.
+  curt chose: stay here, installable from GitHub with npx github:curtcox/todo#<tag>; npm publishing later if needed
 - [x] Near-miss warnings for todo.txt fields ^todotxt-near-miss needs:js who:claude done:2026-12-11
   todo.txt uses the same key:value words but its own reader.
   nearMiss moved to src/formats/fields.js; todo.txt suggests only checked fields; tests in tasklines.test.js; workshop example stays clean
@@ -36,6 +37,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Let done renew a repeating task ^repeat-renew needs:js who:claude done:2026-12-11
   src/edit refuses to tick repeating tasks; for Tasklines, renewing could set done: to today and keep [x].
   renew edit kind in src/edit (Tasklines only, re-read checks done today); done renews repeating tasks; tests in edit.test.js and tasklines-cli.test.js
+- [ ] Make the command line installable from GitHub ^cli-install after:cli-home needs:js
 
 ## Formats and testing
 

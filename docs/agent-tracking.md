@@ -558,9 +558,10 @@ it says what is missing, not only what comes first.
 
 ## Open questions for the owner
 
-- Should the command line live here (`scripts/`, reusing `src/`) or as a
-  separate package other repositories can install? Here is quicker; a package
-  is what several repositories would need.
+- ~~Should the command line live here (`scripts/`, reusing `src/`) or as a
+  separate package other repositories can install?~~ Decided 2026-12-12: it stays
+  here, sharing `src/` with the app, and other repositories run it from GitHub
+  with `npx`, pinned to a tag. Publishing to npm can come later if needed.
 - Which repositories would be tracked together, and are their dependencies
   frequent enough to justify cross-file names?
 - Should agents ever tick `#external` tasks, for example after verifying a
