@@ -291,8 +291,29 @@ TASKS.md: 3 tasks, 0 errors, 2 warnings (tasklines)
 | `--today YYYY-MM-DD` | The date to check against; the local date by default |
 
 It exits 0 when clean, 1 when a file fails, and 2 for bad arguments. It needs
-Node 22.12 and this repository, but nothing installed: another repository can
-run it from a checkout of this one.
+Node 22.12 and nothing else.
+
+#### In another repository
+
+The command line lives here, sharing `src/` with the app, so it reports what the
+app reports. Other repositories install it from GitHub as `tasklines`, pinned to
+a commit (or a tag, once there are some) so an update is a change they choose:
+
+```sh
+npm install --save-dev github:curtcox/todo#470e1ca
+npx tasklines next --who claude
+```
+
+That puts about 2 MB in `node_modules` and runs in a fraction of a second, which
+suits hooks. A repository without a `package.json` can run it without installing,
+at a second or more a run because npx checks GitHub each time:
+
+```sh
+npx --yes github:curtcox/todo#470e1ca next --who claude
+```
+
+The package holds only the command line, `src/` and the Fragment Kit code that
+`link` loads; a test checks it holds every file the command line imports.
 
 Run it:
 
@@ -300,8 +321,7 @@ Run it:
   is clean.
 - **As a Claude Code hook**, so an agent sees its own mistakes as it makes them.
   A `PostToolUse` hook that exits 2 shows its error output to the agent. In the
-  repository's `.claude/settings.json`, with `TODO` set to a checkout of this
-  repository:
+  `.claude/settings.json` of a repository that installed it as above:
 
   ```json
   {
@@ -309,7 +329,7 @@ Run it:
       "PostToolUse": [{
         "matcher": "Edit|Write",
         "hooks": [{ "type": "command",
-          "command": "if [ -f TASKS.md ]; then node \"$TODO/scripts/tasklines.mjs\" check --strict TASKS.md >&2 || exit 2; fi" }]
+          "command": "if [ -f TASKS.md ]; then npx tasklines check --strict TASKS.md >&2 || exit 2; fi" }]
       }]
     }
   }
@@ -412,7 +432,7 @@ each session can begin with its options:
   "hooks": {
     "SessionStart": [{
       "hooks": [{ "type": "command",
-        "command": "if [ -f TASKS.md ]; then node \"$TODO/scripts/tasklines.mjs\" next --who claude; fi" }]
+        "command": "if [ -f TASKS.md ]; then npx tasklines next --who claude; fi" }]
     }]
   }
 }

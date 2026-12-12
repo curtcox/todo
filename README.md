@@ -56,6 +56,14 @@ node scripts/tasklines.mjs start some-task --who claude
 node scripts/tasklines.mjs done some-task --note "Merged in abc123"
 ```
 
+Other repositories install it from GitHub, pinned to a commit, and run it as `tasklines`
+(see [In another repository](docs/agent-tracking.md#in-another-repository)):
+
+```sh
+npm install --save-dev github:curtcox/todo#470e1ca
+npx tasklines next --who claude
+```
+
 ## License
 
 MIT. Vendored code keeps its own licenses.

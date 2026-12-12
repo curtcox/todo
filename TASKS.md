@@ -37,7 +37,8 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Let done renew a repeating task ^repeat-renew needs:js who:claude done:2026-12-11
   src/edit refuses to tick repeating tasks; for Tasklines, renewing could set done: to today and keep [x].
   renew edit kind in src/edit (Tasklines only, re-read checks done today); done renews repeating tasks; tests in edit.test.js and tasklines-cli.test.js
-- [/] Make the command line installable from GitHub ^cli-install after:cli-home needs:js who:claude
+- [x] Make the command line installable from GitHub ^cli-install after:cli-home needs:js who:claude done:2026-12-12
+  bin tasklines + files in package.json; npx github:curtcox/todo#470e1ca and a devDependency install both ran next, link and edits in a scratch repo; package and link tests in tasklines-cli.test.js; docs in agent-tracking.md and README
 
 ## Formats and testing
 
