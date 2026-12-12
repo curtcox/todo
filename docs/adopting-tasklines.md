@@ -66,6 +66,7 @@ Sort what you find into these:
 | --- | --- |
 | `STATUS.md` with rows and IDs | Tasks, one per row (step 3) |
 | A Markdown checklist (`TODO.md`, the checklist part of `PLAN.md`) | Tasks; boxes keep their state |
+| A numbered "Still open" or "Open questions" list in a plan, some items marked built or decided | Tasks: open items as `[ ]`, built or decided ones as `[x]` in a "Done and decided" section |
 | `todo.txt` | Tasks; its priorities, contexts and projects become `pri:`, tags and sections |
 | `todo/<plan>.md`, `TODO/<plan>.md`, `done/<plan>.md` | Stay as they are; linked from task notes |
 | A plan's numbered steps or checklist of remaining work | Stay in the plan as the how-to. Whether they are done is told by `TASKS.md` only (step 5) |
@@ -204,6 +205,14 @@ Copy the items, keeping their boxes. Give a name to every open item that
 anything waits on, or that an agent will work on; turn "after X" and "blocked by
 X" in the text into `after:`. Nested items become parts.
 
+### From a plan's "Still open" list
+
+Items there usually have no IDs. Name each task from its subject (`^hashbin-client`,
+`^real-phone`). Split an item into one task per outcome: "built, but fixing the data
+upstream remains" is a `[x]` task for what was built and an open task for what remains.
+An item that waits on another project's release becomes an `#external` task assigned to
+that project's resource, which the work waits on with `after:`.
+
 ### Rules while writing
 
 - One task per line, fields at the end. Never wrap a task line.
@@ -260,7 +269,12 @@ tl next --limit 0
 4. In plans, replace status kept in the plan ("Status: in progress", a checked-off
    step list) with a link to the task: "Tracked as `^L22` in TASKS.md". Leave the
    design and the steps themselves.
-5. Replace the repository's old "Plans and status" rules in `AGENTS.md` with the
+5. If status lived in a section of a plan (`PLAN.md` §8, "Still open"), replace
+   the section's body with a pointer to `TASKS.md`, keeping its heading and
+   anchor, and map its old item numbers to task names ("§8.1 `^hashbin-client`"),
+   so citations elsewhere still lead somewhere. Then change those citations
+   (`PLAN §8.1`, `(§8)`) to name the task.
+6. Replace the repository's old "Plans and status" rules in `AGENTS.md` with the
    section in step 6. Keep what is still true of plans: they are written to be
    picked up cold, and move to `done/` when finished, in the same commit that
    ticks their task.
@@ -305,6 +319,12 @@ its edits are read back and refused if anything else would change.
 In a repository without a `package.json`, write
 `npx --yes github:curtcox/todo#TAG` for `npx tasklines`. If `CLAUDE.md` only
 says `@AGENTS.md`, leave it.
+
+A repository with no `AGENTS.md` gets a short one: what the repository is, where
+its design lives, a table of its commands (from `package.json`, each checked),
+what a push to its main branch does, and the Work tracking section. Write only
+what you checked; don't invent conventions. Add a `CLAUDE.md` holding
+`@AGENTS.md`, as the other repositories do.
 
 ## 7. Add the Claude Code hooks
 
@@ -396,6 +416,12 @@ equivalent) is what agents are told to run before committing, also add
 3. `grep -rn 'STATUS\.md' --exclude-dir=node_modules --exclude-dir=.git .` finds
    nothing that still treats it as live.
 4. Run the repository's own tests and checks, as its `AGENTS.md` says.
+5. If the repository deploys a site from its files, check that `TASKS.md`,
+   `AGENTS.md` and `.claude/` are not published: a staging allowlist leaves them
+   out, while Pages serving the repository root publishes them.
+
+`next --who claude` may list nothing: in some repositories everything left is the
+owner's or another project's. That is a correct result, not a failed conversion.
 
 ## 10. Commit and report
 
