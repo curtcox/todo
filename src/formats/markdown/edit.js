@@ -6,6 +6,7 @@ export const markdownEditor = flavor => (src, task, change, today) => {
   if (change.kind === 'due') return field(src, source, 'due', change.value, marks.due);
   if (change.kind === 'who') return field(src, source, 'who', change.value.join(','), 'who:');
   if (change.kind === 'note') return [note(src, source, change.value.trim())];
+  if (change.kind === 'renew') change = { kind: 'status', value: 'done' };
   const box = { from: source.box, to: source.box + 1, text: BOX[change.value] };
   // Formats without completion dates only get their box ticked.
   const date = change.value === 'done' ? marks.done && today : null;

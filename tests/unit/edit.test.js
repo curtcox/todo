@@ -120,6 +120,18 @@ test('a task that would not read back as asked is not added', async () => {
   await assert.rejects(add('- [ ] A', { title: 'B' }, 'gfm'), /cannot be added to GitHub checklist lists/);
   await assert.rejects(add('```\n- [ ] A', { title: 'B' }), /not be read as a task|not added/);
 });
+test('Tasklines: a repeating task is renewed, done again today, and other formats refuse', async () => {
+  assert.equal(await edit('- [x] A ^a every:1w done:2027-01-01 #x\n- [ ] B', 0, 'renew'), '- [x] A ^a every:1w done:2027-03-05 #x\n- [ ] B');
+  assert.equal(await edit('- [ ] A every:1m', 0, 'renew'), '- [x] A every:1m done:2027-03-05');
+  assert.equal(await edit('- [/] A every:1y who:ana', 0, 'renew'), '- [x] A every:1y who:ana done:2027-03-05');
+  await assert.rejects(edit('- [x] A done:2027-01-01', 0, 'renew'), /Only a repeating task is renewed/);
+  await assert.rejects(edit('- [x] A 🔁 every week ✅ 2027-01-01', 0, 'renew', undefined, 'obsidian'), /cannot be renewed in Obsidian/);
+  await assert.rejects(edit('x 2027-01-01 A rec:1w', 0, 'renew', undefined, 'todotxt'), /cannot be renewed in todo\.txt/);
+  for (const { id, document } of examples) {
+    const { format, model } = await parseDocument(document);
+    if (format === 'tasklines') for (const task of model.tasks.filter(item => item.recurrence)) await assert.doesNotReject(editDocument(document, task.id, { kind: 'renew' }, TODAY), `${id}: ${task.title}`);
+  }
+});
 test('unsafe edits are refused', async () => {
   await assert.rejects(edit('- [ ] A every:1w', 0, 'status', 'done'), /Repeating/);
   await assert.rejects(edit('- [ ] A', 4, 'status', 'done'), /no longer there/);

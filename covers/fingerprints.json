@@ -19,17 +19,17 @@
     "src/convert/shared.js": "782a1d529286eb53c54ab690423612bdf55da31ec8e1d55a0e38d0526603fcdb",
     "src/document.js": "6b2d869f85651684899303d02262d67372a7487b7bd48820f61bf36c25b64311",
     "src/due-picker.js": "44b6158fe35ebafa286a61b8e2940f2402a6f6a5bf84bdb2f7f12f31680c7a1a",
-    "src/edit/index.js": "6c74994b7b5f731492f23515ed08da9d72a9f7873b186baa367ca4d9527f6bbd",
+    "src/edit/index.js": "f2803ca60ed845e08fc63f6326e4a5fcbdc78851a3cd1248606e0385cdf9b4a4",
     "src/editor/index.js": "0db2082f9aa16569dd4bcaec9b47ccc79736a799b5f36b54c60d0ea31a95d900",
     "src/editor/modes.js": "627a83884968a6f95dac27a995ec6e307a7f4f8ee334b2e37b85306ad4d6f48b",
     "src/examples.js": "f17c3acf0d01081134231e159859432a6b5a06dcd2795f738148860d759a7b9a",
     "src/export.js": "569edc795c8acd472ad82625dfe4549949d29cfd850935b1ddc388816d151412",
-    "src/formats/editors.js": "f8f11f82d0037df9f6a7370ccfe49b3b32904e55c9ede8930b7bf6433dc4a1c4",
+    "src/formats/editors.js": "a98bae3175bd93eeace7e7535eac63af5f5e3047dbd545e017e5fbbd4813a7a3",
     "src/formats/fields.js": "e0ab04b3c94295da2df927fdec0c5e89c3996f3f155a7b80ffd2bf9d4bc409aa",
     "src/formats/ical/edit.js": "b7a5e7fd3e6b0b6c05ed9a0a6c23f7b2829654739ef15cf539f7de1ca843691c",
     "src/formats/ical/lines.js": "781f809fb85a00f9cf219806a702269d5891e6409b21af1b9f209ca2d8e36044",
     "src/formats/ical/parse.js": "48c02ad687a172a13d4c791ac40a14d679837a822d31123782e0bab18319ff89",
-    "src/formats/markdown/edit.js": "6d97282a1f0096066fd5cc0e953cdfe340dae1b862411466cd37a84b707e71c9",
+    "src/formats/markdown/edit.js": "4638566a8a4c0e35fb2fb9b2ae8e107f14f5b2f10113aa903740796ba0789266",
     "src/formats/markdown/flavors.js": "b8f585279fb5a8a7fe91e771e5ebb761841d4ef74c3148a46494345a2dccee91",
     "src/formats/markdown/parse.js": "840f2c12c90724e90e8cde245173e35e5b9e56fde17e176bfcb0d9906e2ceefb",
     "src/formats/markdown/scan.js": "b1a6199abf4feb111358026d41fcbdfd4dfdf285dfc8dd2f131c5fa110f8fb83",
@@ -146,7 +146,7 @@
     },
     "ical-workshop": {
       "document": "3887ecdb41ac4a99618b23a283aee02d70a04c120997377e26b7f99b2a12a77e",
-      "cover": "53d7b2f3a2123178ae98286e7d7af552f62ad74e349d4fc6792abbe034c95d1e"
+      "cover": "c3b3144fe9f70a56ae5cd77bdae3dcfbeac17db5352022aa0fc482717ff54a03"
     },
     "mermaid-launch": {
       "document": "3b01fd56a4aa8ade5569d09fe4e1c38902f3bf168513978f990848105eb11041",

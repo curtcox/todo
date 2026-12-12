@@ -13,7 +13,7 @@
 // edit that changes anything but what was asked. An edit that adds errors is refused
 // too, and the file is written only if it has not changed since it was read:
 //   start REF FILE [--who name]     mark in progress, and assign
-//   done REF FILE                   tick, with today's date
+//   done REF FILE                   tick, with today's date; renews a repeating task
 //   cancel REF FILE                 mark cancelled
 //   release REF FILE [--who name]   back to open, and unassign
 //   note REF TEXT FILE              add a line to its notes
@@ -234,11 +234,12 @@ function plan(command, model, task, { who, note, force }) {
     if (task.status !== 'active') changes.push({ kind: 'status', value: 'active' });
     if (who && !task.assignees.includes(who)) changes.push({ kind: 'who', value: [...task.assignees, who] });
   } else if (command === 'done' || command === 'cancel') {
-    const value = command === 'done' ? 'done' : 'cancelled';
-    if (task.status !== value) {
+    // A repeating task is renewed: ticked again with today's date.
+    const value = command === 'done' ? 'done' : 'cancelled', renew = command === 'done' && Boolean(task.recurrence);
+    if (renew ? task.status !== 'done' || task.done !== model.today : task.status !== value) {
       const open = task.children.map(id => model.tasks.find(item => item.id === id)).filter(part => part.state !== 'done' && part.state !== 'cancelled');
       check(command === 'done' && open.length > 0, `“${task.title}” has parts still to do: ${open.map(part => `“${part.title}”`).join(', ')}.`);
-      changes.push({ kind: 'status', value });
+      changes.push(renew ? { kind: 'renew' } : { kind: 'status', value });
     }
   } else if (command === 'release') {
     check(task.status !== 'active', `“${task.title}” is not in progress; it is ${STATE_WORDS[task.state]}.`);
@@ -246,6 +247,7 @@ function plan(command, model, task, { who, note, force }) {
     if (who && task.assignees.includes(who)) changes.push({ kind: 'who', value: others });
   }
   if (note) changes.push({ kind: 'note', value: note });
+  if (!changes.length && command === 'done' && task.recurrence) return { unchanged: `“${task.title}” repeats, and was already done today.` };
   if (!changes.length) return { unchanged: `“${task.title}” is already ${command === 'start' ? 'in progress' : STATE_WORDS[task.state]}.` };
   return { changes };
 }

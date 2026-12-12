@@ -6,19 +6,22 @@ import { formatLabel } from '../formats/registry.js';
 //   { kind: 'due', value: date | null }
 //   { kind: 'who', value: [name…] }      sets who a task is assigned to
 //   { kind: 'note', value: text }        adds one line to a task's notes
+//   { kind: 'renew' }                    ticks a repeating task again: done, today
 // Every format can tick, untick and set due dates; the rest are listed in EDIT_KINDS.
 // The edited text is read again, and the edit is refused unless the one task
 // changed as asked and nothing else did.
 export async function editDocument(doc, id, change, today) {
   const { format, model } = await parseDocument(doc), task = model.tasks.find(item => item.id === id);
   if (!task) throw new Error('That task is no longer there.');
+  if (change.kind === 'renew' && !task.recurrence) throw new Error('Only a repeating task is renewed. Tick it instead.');
+  if (change.kind === 'renew' && !EDIT_KINDS[format].has('renew')) throw new Error(`Repeating tasks cannot be renewed in ${formatLabel(format)} lists here, because formats differ on what happens next. Edit the source instead.`);
   if (!EDIT_KINDS[format].has(editKind(change))) throw new Error(`${formatLabel(format)} lists cannot have this edit made here. Edit the source instead.`);
   if (change.kind === 'status' && change.value !== 'active' && task.recurrence) throw new Error('Repeating tasks cannot be ticked here yet, because formats differ on what happens next. Edit the source instead.');
   if (change.kind === 'note' && (typeof change.value !== 'string' || !change.value.trim() || /[\r\n]/.test(change.value))) throw new Error('A note must be one line of text.');
   const edits = EDITORS[format](doc.src, task, change, today);
   const src = applyEdits(doc.src, edits);
   const after = await parseDocument({ ...doc, src });
-  const outcome = onlyChanged(model, after.model, id, change);
+  const outcome = onlyChanged(model, after.model, id, change, today);
   if (outcome !== true) throw new Error(`This edit was not made, because ${outcome}. Edit the source instead.`);
   return { src };
 }
@@ -47,7 +50,7 @@ export function applyEdits(src, edits) {
 const plain = ({ source: _source, ...item }) => JSON.stringify(item);
 const OTHERS = 'it would have changed more than this task';
 // true, or why not.
-function onlyChanged(before, after, id, change) {
+function onlyChanged(before, after, id, change, today) {
   if (before.tasks.length !== after.tasks.length || before.title !== after.title) return OTHERS;
   if (JSON.stringify(before.people.map(plain)) !== JSON.stringify(after.people.map(plain))) return OTHERS;
   let target = true;
@@ -58,7 +61,10 @@ function onlyChanged(before, after, id, change) {
     if (change.kind === 'due') target = same('due', null, change.value);
     else if (change.kind === 'who') target = same('assignees', [], change.value);
     else if (change.kind === 'note') target = same('notes', '', task.notes ? `${task.notes}\n${change.value.trim()}` : change.value.trim());
-    else { const rest = item => plain({ ...item, status: null, done: null }); target = now.status === change.value && rest(task) === rest(now); }
+    else {
+      const rest = item => plain({ ...item, status: null, done: null });
+      target = (change.kind === 'renew' ? now.status === 'done' && now.done === today : now.status === change.value) && rest(task) === rest(now);
+    }
   }
   return target || 'the task would not read back as asked';
 }

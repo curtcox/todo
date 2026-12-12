@@ -358,9 +358,9 @@ TASKS.md:24: [x] Rotate the HashBin client secret who:curt (repeats, due again s
 ```
 
 A month on from the 31st is the last day of the next month. Repeats with no done
-date, or with a rule more complex than an interval, are not listed. `done` does
-not yet tick a repeating task, because formats differ on what happens next; to
-renew one, change its `done:` date by hand.
+date, or with a rule more complex than an interval, are not listed. `done` renews
+one, in a Tasklines list: it sets its `done:` date to today (see
+[verified edits](#4-verified-edit-commands)).
 
 For the [example list](#one-repository) above:
 
@@ -425,13 +425,13 @@ result back and refuses it unless the task changed exactly as asked and no other
 task changed at all. That guarantee is the reason to prefer these to editing the
 text directly. `src/edit/` gained new kinds of edit for them, each with the same
 re-read check: in progress, cancelled, who a task is assigned to, adding a note,
-and adding a task (checked by comparing every other task, allowing for the
+renewing a repeating task, and adding a task (checked by comparing every other task, allowing for the
 shift in numbering).
 
 | Command | Does | Refuses, unless `--force` |
 | --- | --- | --- |
 | `start REF [--who name]` | `[/]`, and adds the name to `who:` | Held-up, finished or not-yet-started tasks; a task assigned to someone else |
-| `done REF` | `[x]` and `done:` today | A task with unfinished parts |
+| `done REF` | `[x]` and `done:` today; a repeating task is renewed the same way, even if already ticked | A task with unfinished parts |
 | `cancel REF` | `[-]` | — |
 | `release REF [--who name]` | `[ ]`, and removes the name from `who:` | A task that is not in progress |
 | `note REF TEXT` | Adds a line to the task's notes, after its parts | — |
@@ -457,7 +457,10 @@ Tasklines and Obsidian lists get every edit. GitHub checklists have no in
 progress or cancelled boxes, so they get `who:` and notes but not `start` or
 `cancel`. Tasks can be added only to Tasklines lists. Other formats can be ticked
 (`done`) but refuse the rest; `src/formats/editors.js` lists which edits each
-format can make.
+format can make. Only Tasklines lists renew repeating tasks: there `every:` only
+describes, while elsewhere completing one means something else (Obsidian's Tasks
+plugin adds the next one as a new line), so other formats refuse rather than
+guess.
 
 ```text
 $ node scripts/tasklines.mjs start 13 --who claude

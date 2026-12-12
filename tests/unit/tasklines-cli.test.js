@@ -176,6 +176,14 @@ test('done ticks with today’s date and a note, and waits for parts unless forc
   assert.equal(await read(dir), WORK.replace('- [ ] Check ^check after:base\n  - [ ] Part one\n', '- [x] Check ^check after:base done:2027-03-05\n  - [x] Part one done:2027-03-05\n    Merged in abc123\n'));
   assert.match((await at(dir, 'done', 'check')).stdout, /already done\. Nothing was changed\./);
 });
+test('done renews a repeating task once a day, and other formats refuse', async () => {
+  const dir = await folder({ 'TASKS.md': '- [x] Rotate ^rotate every:1y done:2026-01-15\n- [ ] Once ^once\n', 'list.txt': 'x 2026-01-15 Back up rec:1w\n' });
+  assert.equal((await at(dir, 'done', 'rotate', '--note', 'Rotated')).code, 0);
+  assert.equal(await read(dir), '- [x] Rotate ^rotate every:1y done:2027-03-05\n  Rotated\n- [ ] Once ^once\n');
+  assert.match((await at(dir, 'done', 'rotate')).stdout, /repeats, and was already done today\. Nothing was changed\./);
+  const other = await cli(['done', '1', 'list.txt', '--today', '2027-03-05'], dir);
+  assert.equal(other.code, 1); assert.match(other.stderr, /cannot be renewed in todo\.txt lists/);
+});
 test('release, cancel and note', async () => {
   const dir = await folder({ 'TASKS.md': WORK });
   assert.match((await at(dir, 'release', 'check')).stderr, /not in progress; it is ready/);

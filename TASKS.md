@@ -33,8 +33,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] A link command that opens a list in the app ^link-command needs:js who:claude done:2026-12-11
   Prints a #v1. link with a chosen layout; see docs/url-format.md.
   link in scripts/tasklines.mjs via src/config.js urlState.build; round-trip test in tasklines-cli.test.js; opened board link in the app on the dev server
-- [/] Let done renew a repeating task ^repeat-renew needs:js who:claude
+- [x] Let done renew a repeating task ^repeat-renew needs:js who:claude done:2026-12-11
   src/edit refuses to tick repeating tasks; for Tasklines, renewing could set done: to today and keep [x].
+  renew edit kind in src/edit (Tasklines only, re-read checks done today); done renews repeating tasks; tests in edit.test.js and tasklines-cli.test.js
 
 ## Formats and testing
 
