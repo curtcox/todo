@@ -27,7 +27,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Near-miss warnings for todo.txt fields ^todotxt-near-miss needs:js who:claude done:2026-12-11
   todo.txt uses the same key:value words but its own reader.
   nearMiss moved to src/formats/fields.js; todo.txt suggests only checked fields; tests in tasklines.test.js; workshop example stays clean
-- [ ] List repeating tasks that are due again in next ^repeat-due needs:js
+- [/] List repeating tasks that are due again in next ^repeat-due needs:js who:claude
   A task with every: whose last done: is older than its interval.
 - [ ] A link command that opens a list in the app ^link-command needs:js
   Prints a #v1. link with a chosen layout; see docs/url-format.md.
