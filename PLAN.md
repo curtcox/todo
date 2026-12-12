@@ -310,7 +310,7 @@ Pictures used by gallery examples are hosted in this repository.
   never hangs or crashes a parser.
 - **Reference tools in CI**, where one exists: Emacs for Org, topydo for its
   tags, cmark-gfm for GFM, Python `icalendar` for VTODO, Mermaid for Gantt.
-  Whether each can be driven headlessly is still to be confirmed.
+  All five run headlessly; see [Reference tools](docs/reference-tools.md).
 - **Browser:** kit contracts, plus views, edits, images (including broken and
   blocked URLs), hostile source text, and phone layouts.
 

@@ -39,9 +39,14 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 
 ## Formats and testing
 
-- [/] Confirm which reference tools can run headlessly in CI ^reference-tools needs:tests who:claude
+- [x] Confirm which reference tools can run headlessly in CI ^reference-tools needs:tests who:claude done:2026-12-11
   PLAN.md §10: topydo, cmark-gfm, Python icalendar, Mermaid. Emacs already checks Org where installed.
+  All five run headlessly; findings in docs/reference-tools.md, readers in tests/reference/; todo.txt, GFM and iCalendar examples agree, Mermaid agrees once milestones map to due
 - [ ] Decide whether to add a TaskJuggler subset ^taskjuggler needs:decide who:curt
+- [ ] Compare todo.txt, GFM, iCalendar and Mermaid with their reference tools ^reference-tests after:reference-tools needs:tests
+  Unit tests skipped when the tool is missing, using tests/reference/; see docs/reference-tools.md.
+- [ ] Run the reference tests in CI ^reference-ci after:reference-tests needs:tests
+  A job of this repository's own: setup-uv, emacs-nox, npm install --no-save mermaid@11.17.2.
 
 ## Fragment Kit
 
