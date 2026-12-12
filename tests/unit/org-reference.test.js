@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { build } from './helpers.js';
 import { editDocument } from '../../src/edit/index.js';
 import { normalize } from '../../src/document.js';
@@ -9,11 +12,18 @@ import { examples } from '../../src/examples.js';
 const missing = spawnSync('emacs', ['--version']).error ? 'Emacs is not installed' : false;
 // With REFERENCE_TOOLS=required, as in CI, a missing Emacs fails instead of skipping.
 if (missing && process.env.REFERENCE_TOOLS === 'required') throw new Error(`${missing}, and REFERENCE_TOOLS=required`);
-const LISP = `(progn (require 'org) (insert-file-contents "/dev/stdin") (org-mode)
+// Emacs reads the list from a file named on its command line: on Linux it cannot
+// insert-file-contents from a pipe.
+const LISP = `(progn (require 'org) (insert-file-contents (car command-line-args-left)) (org-mode)
   (org-map-entries (lambda () (when (org-get-todo-state)
     (princ (format "%s|%s|%s|%s|%s\\n" (org-get-heading t t t t) (if (org-entry-is-done-p) "done" "open")
       (or (org-entry-get nil "DEADLINE") "") (or (org-entry-get nil "SCHEDULED") "") (or (org-entry-get nil "CLOSED") "")))))))`;
-const emacs = src => execFileSync('emacs', ['-Q', '--batch', '--eval', LISP], { input: src, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim().split('\n').map(line => { const [title, state, ...dates] = line.split('|'); return [title, state, ...dates.map(date => /\d{4}-\d\d-\d\d/.exec(date)?.[0] ?? '')]; });
+const run = src => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'org-reference-')), file = path.join(dir, 'list.org');
+  try { fs.writeFileSync(file, src); return execFileSync('emacs', ['-Q', '--batch', '--eval', LISP, file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+};
+const emacs = src => run(src).trim().split('\n').map(line => { const [title, state, ...dates] = line.split('|'); return [title, state, ...dates.map(date => /\d{4}-\d\d-\d\d/.exec(date)?.[0] ?? '')]; });
 const ours = async src => (await build(src, { format: 'org' })).tasks.filter(task => !task.source.dateless).map(task => [task.title, ['done', 'cancelled'].includes(task.status) ? 'done' : 'open', task.due ?? '', task.start ?? '', task.done ?? '']);
 const SAMPLE = `#+TODO: TODO WAIT(w@) | DONE CANCELLED
 * TODO One :tag:
