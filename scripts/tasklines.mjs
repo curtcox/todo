@@ -6,12 +6,27 @@
 //                            tasks that can be worked on now, best first
 //   show REF FILE            one task: its state, what holds it up, what it holds up.
 //                            REF is a task's name (^id) or a line number
-// All take --json, --format id and --today YYYY-MM-DD. Bad arguments exit 2.
+// Edits, each made through src/edit/, which reads the result back and refuses an
+// edit that changes anything but what was asked. An edit that adds errors is refused
+// too, and the file is written only if it has not changed since it was read:
+//   start REF FILE [--who name]     mark in progress, and assign
+//   done REF FILE                   tick, with today's date
+//   cancel REF FILE                 mark cancelled
+//   release REF FILE [--who name]   back to open, and unassign
+//   note REF TEXT FILE              add a line to its notes
+//   add TITLE [FIELD…] [--under REF | --section TITLE] [--name id]
+// start, done, cancel and release take --note TEXT too. All edits take --dry-run,
+// which shows the change without writing it, and --force, which skips the checks of
+// whether the edit makes sense (never the read-back). --file FILE names the file.
+// All take --json, --format id and --today YYYY-MM-DD. Bad arguments exit 2; a
+// refused edit or missing task exits 1.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { buildModel } from '../src/pipeline.js';
+import { editDocument, addTask } from '../src/edit/index.js';
+import { NAME } from '../src/formats/fields.js';
 import { normalize } from '../src/document.js';
 import { FORMAT_IDS } from '../src/formats/registry.js';
 import { isDate, localToday } from '../src/model/dates.js';
@@ -20,19 +35,29 @@ const USAGE = `Usage: node scripts/tasklines.mjs <command> [options] [FILE]
   check [--strict] FILE…                          report problems
   next [--who name] [--can a,b] [--limit n] FILE  what can be worked on now
   show REF FILE                                   one task, by ^name or line number
-Options for all: --json, --format id, --today YYYY-MM-DD. FILE defaults to TASKS.md.`;
+  start REF FILE [--who name]                     mark in progress, and assign
+  done REF FILE                                   tick, with today's date
+  cancel REF FILE                                 mark cancelled
+  release REF FILE [--who name]                   back to open, and unassign
+  note REF TEXT FILE                              add a line to a task's notes
+  add TITLE [FIELD…] [--under REF | --section TITLE] [--name id]
+start, done, cancel and release take --note TEXT. Edits take --dry-run and --force.
+Options for all: --json, --format id, --today YYYY-MM-DD, --file FILE.
+FILE defaults to TASKS.md.`;
 const RANK = { error: 2, warning: 1, info: 0 };
 class UsageError extends Error {}
+const EDITS = new Set(['start', 'done', 'cancel', 'release', 'note', 'add']);
 
 // Markdown files are read as Tasklines, since any Markdown checklist is one; others are detected.
 const formatFor = (file, format) => format ?? (/\.(?:md|markdown)$/i.test(file) ? 'tasklines' : 'auto');
 
+const documentFor = (file, src, { format, today }) => normalize({ src, todo: { format: formatFor(file, format), today } });
 async function load(file, { format, today = localToday() } = {}) {
   let src;
   try { src = await fs.readFile(file, 'utf8'); }
   catch (error) { return { file, error: error.code === 'ENOENT' ? 'No such file.' : error.message }; }
-  const model = await buildModel(normalize({ src, todo: { format: formatFor(file, format), today } }), { today });
-  return { file, model };
+  const model = await buildModel(documentFor(file, src, { format, today }), { today });
+  return { file, src, model };
 }
 const failing = (model, strict) => model.diagnostics.filter(item => RANK[item.severity] >= (strict ? 1 : 2));
 
@@ -137,11 +162,120 @@ function describe(file, detail) {
   return out.join('\n');
 }
 
+// A free name for a new task, from the first words of its title.
+export function freeName(title, model) {
+  const words = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9\s-]/g, '').split(/[\s-]+/).filter(word => word && !['a', 'an', 'the'].includes(word));
+  let base = '';
+  for (const word of words) { if (base && (base + word).length > 20) break; base = base ? `${base}-${word}` : word; }
+  if (!/^[a-z]/.test(base)) base = base ? `task-${base}` : 'task';
+  const taken = new Set(model.tasks.map(task => task.key));
+  let name = base;
+  for (let count = 2; taken.has(name); count++) name = `${base}-${count}`;
+  return name;
+}
+
+class Refusal extends Error {}
+const STATE_WORDS = { done: 'done', cancelled: 'cancelled', later: 'not started yet', blocked: 'held up', active: 'in progress', ready: 'ready' };
+// What to change for each command, after checking the edit makes sense.
+// Returns { changes } or { unchanged: reason }.
+function plan(command, model, task, { who, note, force }) {
+  const reasons = () => explain(model, task).blockers.map(item => item.reason).join('; ');
+  const check = (bad, message) => { if (bad && !force) throw new Refusal(`${message} Use --force to do it anyway.`); };
+  const others = task.assignees.filter(name => name !== who);
+  const changes = [];
+  if (command === 'start') {
+    check(task.state === 'done' || task.state === 'cancelled', `“${task.title}” is already ${task.state}.`);
+    check(task.state === 'blocked', `“${task.title}” is held up: it ${reasons()}.`);
+    check(task.state === 'later', `“${task.title}” does not start until ${task.start}.`);
+    check(who && others.length > 0, `“${task.title}” is assigned to ${others.join(', ')}.`);
+    if (task.status !== 'active') changes.push({ kind: 'status', value: 'active' });
+    if (who && !task.assignees.includes(who)) changes.push({ kind: 'who', value: [...task.assignees, who] });
+  } else if (command === 'done' || command === 'cancel') {
+    const value = command === 'done' ? 'done' : 'cancelled';
+    if (task.status !== value) {
+      const open = task.children.map(id => model.tasks.find(item => item.id === id)).filter(part => part.state !== 'done' && part.state !== 'cancelled');
+      check(command === 'done' && open.length > 0, `“${task.title}” has parts still to do: ${open.map(part => `“${part.title}”`).join(', ')}.`);
+      changes.push({ kind: 'status', value });
+    }
+  } else if (command === 'release') {
+    check(task.status !== 'active', `“${task.title}” is not in progress; it is ${STATE_WORDS[task.state]}.`);
+    if (task.status === 'active') changes.push({ kind: 'status', value: 'open' });
+    if (who && task.assignees.includes(who)) changes.push({ kind: 'who', value: others });
+  }
+  if (note) changes.push({ kind: 'note', value: note });
+  if (!changes.length) return { unchanged: `“${task.title}” is already ${command === 'start' ? 'in progress' : STATE_WORDS[task.state]}.` };
+  return { changes };
+}
+
+// Lines that differ between two texts, as { removed, added } with line numbers.
+function changedLines(before, after) {
+  const old = before.split(/\r?\n/), now = after.split(/\r?\n/);
+  let start = 0, end = 0;
+  while (start < old.length && start < now.length && old[start] === now[start]) start++;
+  while (end < old.length - start && end < now.length - start && old[old.length - 1 - end] === now[now.length - 1 - end]) end++;
+  const lines = (list, last) => list.slice(start, list.length - last).map((text, at) => ({ line: start + at + 1, text }));
+  return { removed: lines(old, end), added: lines(now, end) };
+}
+
+// Writes through a file beside the target, so a reader never sees half a list, and
+// only if the file still holds what the edit was made from.
+async function write(file, expected, src) {
+  if (await fs.readFile(file, 'utf8') !== expected) throw new Refusal(`${file} changed while it was being edited. Nothing was written; try again.`);
+  const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`), { mode } = await fs.stat(file);
+  await fs.writeFile(temporary, src, { mode });
+  await fs.rename(temporary, file);
+}
+
+// Makes one command's edits, checks them, and writes them unless dryRun.
+async function editFile(command, file, options, args) {
+  const loaded = await load(file, options);
+  if (loaded.error) throw new Refusal(`${file}: ${loaded.error}`);
+  const { src, model } = loaded, doc = documentFor(file, src, options);
+  const errors = failing(model, false);
+  if (errors.length && !args.force) throw new Refusal(`${file} has ${errors.length === 1 ? 'an error' : `${errors.length} errors`}, so it was not edited. Run check, or use --force.`);
+  let result, target;
+  if (command === 'add') {
+    const under = args.under ? findTask(model, args.under) : null;
+    if (args.under && !under) throw new Refusal(`${file}: no task ${/^\d+$/.test(args.under) ? `on line ${args.under}` : `is named “${args.under.replace(/^\^/, '')}”`}.`);
+    const section = args.section === undefined ? null : model.sections.findIndex(item => item.title.trim().toLowerCase() === args.section.trim().toLowerCase());
+    if (section === -1) throw new Refusal(`${file}: no section is called “${args.section}”. Sections: ${model.sections.map(item => `“${item.title}”`).join(', ') || 'none'}.`);
+    const name = args.name ?? freeName(args.title, model);
+    const added = await addTask(doc, { title: args.title, name, fields: args.fields, under: under?.id ?? null, section }).catch(error => { throw new Refusal(error.message); });
+    result = added.src; target = { line: added.line };
+  } else {
+    const task = findTask(model, args.ref);
+    if (!task) throw new Refusal(`${file}: no task ${/^\d+$/.test(args.ref) ? `on line ${args.ref}` : `is named “${args.ref.replace(/^\^/, '')}”`}.`);
+    const steps = command === 'note' ? { changes: [{ kind: 'note', value: args.text }] } : plan(command, model, task, args);
+    if (steps.unchanged) return { file, written: false, unchanged: steps.unchanged, task: summary(model, task), removed: [], added: [] };
+    result = src;
+    for (const change of steps.changes) result = (await editDocument({ ...doc, src: result }, task.id, change, options.today).catch(error => { throw new Refusal(error.message); })).src;
+    target = { id: task.id };
+  }
+  const after = await buildModel({ ...doc, src: result }, { today: options.today });
+  const known = new Set(errors.map(item => item.message));
+  const added = failing(after, false).filter(item => !known.has(item.message));
+  if (added.length) throw new Refusal(`This edit was not made, because it would add ${added.length === 1 ? 'an error' : 'errors'}: ${added.map(item => `line ${item.line}: ${item.message}`).join(' ')}`);
+  if (!args.dryRun) await write(file, src, result);
+  const task = target.id ? after.tasks.find(item => item.id === target.id) : after.tasks.find(item => item.source?.line === target.line);
+  const warnings = after.diagnostics.filter(item => item.line === task.source?.line && item.severity !== 'info');
+  return { file, written: !args.dryRun, task: summary(after, task), warnings, ...changedLines(src, result) };
+}
+
+function editReport(outcome) {
+  if (outcome.unchanged) return `${line(outcome.file, outcome.task)}\n${outcome.unchanged} Nothing was changed.`;
+  const lines = outcome.written ? [line(outcome.file, outcome.task)] : [`${outcome.file}: not written (--dry-run)`,
+    ...outcome.removed.map(item => `- ${item.line}: ${item.text}`), ...outcome.added.map(item => `+ ${item.line}: ${item.text}`)];
+  for (const item of outcome.warnings) lines.push(`${outcome.file}:${item.line}: ${item.severity}: ${item.message}`);
+  return lines.join('\n');
+}
+
 const list = text => text.split(',').map(item => item.trim().toLowerCase()).filter(Boolean);
 async function main(argv) {
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: {
     strict: { type: 'boolean' }, json: { type: 'boolean' }, format: { type: 'string' }, today: { type: 'string' },
     who: { type: 'string' }, can: { type: 'string' }, limit: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    file: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' }, force: { type: 'boolean' },
+    under: { type: 'string' }, section: { type: 'string' }, name: { type: 'string' },
   } });
   if (values.help) { console.log(USAGE); return 0; }
   const [command, ...rest] = positionals;
@@ -151,12 +285,43 @@ async function main(argv) {
   const options = { format: values.format, today: values.today ?? localToday() }, print = (json, text) => console.log(values.json ? JSON.stringify(json, null, 2) : text);
 
   if (command === 'check') {
-    const outcome = await check(rest.length ? rest : ['TASKS.md'], { strict: values.strict, ...options });
+    const outcome = await check(values.file ? [values.file, ...rest] : rest.length ? rest : ['TASKS.md'], { strict: values.strict, ...options });
     print(outcome, report(outcome));
     return outcome.ok ? 0 : 1;
   }
+  const who = values.who?.replace(/^@/, '') ?? null;
+  if (who !== null && !new RegExp(`^${NAME}$`).test(who)) throw new UsageError(`“${values.who}” is not a name: it starts with a letter and has letters, digits, _ and -.`);
+  if (EDITS.has(command)) {
+    const takes = { start: 1, done: 1, cancel: 1, release: 1, note: 2 }[command];
+    let file = values.file, args;
+    if (command === 'add') {
+      const [title, ...fields] = rest;
+      if (!title) throw new UsageError('Give the new task’s title, then any fields: add "Write the docs" after:check who:claude');
+      if (values.under && values.section) throw new UsageError('Use --under or --section, not both.');
+      if (values.name !== undefined && !new RegExp(`^${NAME}$`).test(values.name)) throw new UsageError(`“${values.name}” is not a name: it starts with a letter and has letters, digits, _ and -.`);
+      args = { title, fields, under: values.under, section: values.section, name: values.name };
+    } else {
+      if (rest.length < takes) throw new UsageError(command === 'note' ? 'Say which task, then the note: note check "Tests pass on main"' : `Say which task to ${command}: its ^name or a line number.`);
+      if (rest.length > takes + 1 || (rest.length === takes + 1 && file)) throw new UsageError(`${command} edits one file.`);
+      file ??= rest[takes];
+      if (values.note !== undefined && command === 'note') throw new UsageError('note takes its text as an argument, not --note.');
+      args = { ref: rest[0], text: rest[1], who, note: values.note };
+    }
+    try {
+      const outcome = await editFile(command, file ?? 'TASKS.md', options, { ...args, force: values.force, dryRun: values['dry-run'] });
+      print(outcome, editReport(outcome));
+      return 0;
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      if (values.json) console.log(JSON.stringify({ file: file ?? 'TASKS.md', written: false, refused: error.message }, null, 2));
+      console.error(error.message);
+      return 1;
+    }
+  }
   if (command !== 'next' && command !== 'show') throw new UsageError(USAGE);
-  const [target, file = 'TASKS.md', extra] = command === 'show' ? rest : [null, ...rest];
+  const positional = command === 'show' ? rest : [null, ...rest];
+  if (values.file) { if (positional.length > 1 + (command === 'show' ? 1 : 0)) throw new UsageError(`${command} reads one file.`); positional[1] = values.file; }
+  const [target, file = 'TASKS.md', extra] = positional;
   if (command === 'show' && !target) throw new UsageError('Say which task to show: its ^name or a line number.');
   if (extra !== undefined) throw new UsageError(`${command} reads one file.`);
   const { error, model } = await load(file, options);
@@ -165,7 +330,6 @@ async function main(argv) {
   if (errors) console.error(`${file}: ${errors === 1 ? 'one error' : `${errors} errors`}; run check. Results may be wrong.`);
 
   if (command === 'next') {
-    const who = values.who?.replace(/^@/, '') ?? null;
     const tasks = nextTasks(model, { who, can: values.can ? list(values.can) : null, limit: Number(values.limit ?? 10) }).map(task => summary(model, task));
     print({ file, today: options.today, who, tasks }, tasks.length ? tasks.map(item => line(file, item)).join('\n') : `${file}: nothing can be worked on now${who ? ` by ${who}` : ''}.`);
     return 0;

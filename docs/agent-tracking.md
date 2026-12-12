@@ -6,9 +6,9 @@ across one or more repositories and the external services they depend on. It
 says how such files are best used today, where the format and tools fall short,
 and which additions look worth making.
 
-Nothing here changes the format. Proposals are marked as such. Three of the
-recommendations are built: the near-miss warnings, the `check` command, and the
-`next` and `show` queries.
+Nothing here changes the format. Proposals are marked as such. Four of the
+recommendations are built: the near-miss warnings, the `check` command, the
+`next` and `show` queries, and verified edit commands.
 
 ## Verdict
 
@@ -26,9 +26,10 @@ Two things stopped it being reliable for agents:
    title text, without a warning (see [Failure modes](#failure-modes)).
    *Fixed:* near-miss and hidden fields now warn.
 2. **Only the browser app read the model.** An agent had to read the file by
-   eye and could not check its own edits. *Fixed for reading:* `check`
-   validates a file, `next` says what can be worked on, and `show` explains one
-   task. Edits are still made by hand.
+   eye and could not check its own edits. *Fixed:* `check` validates a file,
+   `next` says what can be worked on, `show` explains one task, and `start`,
+   `done`, `cancel`, `release`, `note` and `add` make edits that are read back
+   before they are written.
 
 Both were cheap because the pipeline is DOM-free and runs in Node.
 Cross-repository references are worth adding only once several repositories
@@ -40,7 +41,7 @@ are really tracked this way.
 | `check` command, run by CI and by agent hooks | Yes; **built** | Small |
 | Warn on near-miss and swallowed fields, in the parser | Yes; **built** | Small |
 | `next` / `show` queries with JSON output | Yes; **built** | Small |
-| Verified edit commands (`start`, `done`, `note`, `add`) | Yes | Medium |
+| Verified edit commands (`start`, `done`, `note`, `add`) | Yes; **built** | Medium |
 | External prerequisites as capabilities of resources | Yes, as a convention | None |
 | A `ref:` field for issue, PR and commit links | Probably | Small |
 | Qualified cross-file references and a workspace view | Later, if needed | Medium |
@@ -159,13 +160,16 @@ These need no code. They belong in the project's `AGENTS.md`.
 - **Names are permanent.** Never rename or reuse a `^id`. Give one to every task
   with dependents and to every task an agent works on, so commits and notes can
   cite it.
-- **Claim before working.** Set `[/]` and `who:` and commit that alone, before
-  the work, so other sessions see the claim when they pull. A claim is the
-  commit; `git log -L` or `git blame` gives its age. Release a claim you abandon:
-  set `[ ]` and say why in a note.
-- **Tick only with evidence.** Set `[x]` and `done:` in the same commit as the
-  work, or add a note naming the commit or pull request. Work that is merged
-  elsewhere, or deployed, is ticked only once it is.
+- **Claim before working.** `start REF --who claude` (which sets `[/]` and
+  `who:`), and commit that alone, before the work, so other sessions see the
+  claim when they pull. A claim is the commit; `git log -L` or `git blame` gives
+  its age. Release a claim you abandon, saying why:
+  `release REF --who claude --note "…"`.
+- **Tick only with evidence.** `done REF --note "Merged in 37f4732"` in the
+  same commit as the work. Work that is merged elsewhere, or deployed, is ticked
+  only once it is.
+- **Edit through the commands** where they can make the change, rather than by
+  hand: they are read back and refused if anything else would change.
 - **Agents do not tick a person's tasks.** Tasks needing secrets, payment,
   approval or production access are `who:` a person. An agent may add notes to
   them.
@@ -186,13 +190,13 @@ These need no code. They belong in the project's `AGENTS.md`.
 
 1. Pull, then list what you can work on: `next --who claude`. Use `show` on
    a task before starting it.
-2. Claim one, commit the claim.
-3. Work. Record in notes only what the next session needs.
-4. Tick with evidence, or release with a note. Commit with the task's `^id` in
-   the message.
-5. If you find new work, add it as an open task with a name and, if it waits on
-   something, `after:` or `needs:`. Don't start it in the same session unless
-   asked.
+2. Claim one with `start REF --who claude`, and commit the claim.
+3. Work. Record in notes only what the next session needs: `note REF "…"`.
+4. Tick with evidence (`done REF --note "…"`), or release with a note
+   (`release REF --who claude --note "…"`). Commit with the task's `^id` in the
+   message.
+5. If you find new work, `add` it, with `after:` or `needs:` if it waits on
+   something; it gets a name. Don't start it in the same session unless asked.
 
 ### Several repositories
 
@@ -245,7 +249,7 @@ Treat each service as a resource, and what it must provide as capabilities:
 
 ## Tools and enhancements
 
-In the order worth building. The first three are built.
+In the order worth building. The first four are built.
 
 ### 1. A `check` command
 
@@ -384,12 +388,53 @@ each session can begin with its options:
 
 ### 4. Verified edit commands
 
-`start <id>`, `done <id>`, `cancel <id>`, `note <id> "text"`, and
-`add "title" [fields…]` (which generates a free `^id`). Each would use
-`src/edit/`, which already re-reads the result and refuses an edit that changes
-any other task. That guarantee is the main reason to prefer these over an agent
-editing text directly. It needs new edit kinds (`active`, `cancelled`, notes,
-`who:`, adding a task); each needs the same re-read check, never a weaker one.
+*Built*, in the same script. Each edit is made by `src/edit/`, which reads the
+result back and refuses it unless the task changed exactly as asked and no other
+task changed at all. That guarantee is the reason to prefer these to editing the
+text directly. `src/edit/` gained new kinds of edit for them, each with the same
+re-read check: in progress, cancelled, who a task is assigned to, adding a note,
+and adding a task (checked by comparing every other task, allowing for the
+shift in numbering).
+
+| Command | Does | Refuses, unless `--force` |
+| --- | --- | --- |
+| `start REF [--who name]` | `[/]`, and adds the name to `who:` | Held-up, finished or not-yet-started tasks; a task assigned to someone else |
+| `done REF` | `[x]` and `done:` today | A task with unfinished parts |
+| `cancel REF` | `[-]` | — |
+| `release REF [--who name]` | `[ ]`, and removes the name from `who:` | A task that is not in progress |
+| `note REF TEXT` | Adds a line to the task's notes, after its parts | — |
+| `add TITLE [FIELD…]` | Adds `- [ ] TITLE ^name FIELD…` at the end, at the end of `--section TITLE`, or as the last part of `--under REF` | — |
+
+- `start`, `done`, `cancel` and `release` take `--note TEXT`, so the evidence or
+  the reason goes in with the change.
+- `add` names the task from its title (`Write the docs` becomes `^write-docs`),
+  never reusing a name, unless `--name` gives one. Its fields are read back too:
+  a field that would end up in the title (`due:tomorrow`) refuses the task.
+- **Refused regardless of `--force`:** any edit that would not read back as
+  asked; any edit that would add an error, such as a dependency cycle; and, by
+  default, any edit to a list that already has errors (`--force` allows that
+  one). A file that changed while it was being edited is not written.
+- `--dry-run` shows the changed lines and writes nothing. `--json` reports the
+  task after the edit, the changed lines, and any refusal.
+- Writing goes through a temporary file beside the list, renamed into place.
+- Text starting with `-` must follow `--`, as with most command lines:
+  `note check -- "- a list item"`. That note would be refused anyway, since it
+  would read back as a part, not a note.
+
+Tasklines and Obsidian lists get every edit. GitHub checklists have no in
+progress or cancelled boxes, so they get `who:` and notes but not `start` or
+`cancel`. Tasks can be added only to Tasklines lists. Other formats can be ticked
+(`done`) but refuse the rest; `src/formats/editors.js` lists which edits each
+format can make.
+
+```text
+$ node scripts/tasklines.mjs start 13 --who claude
+TASKS.md:13: [/] Warn on near-miss fields who:claude (part of ^check)
+$ node scripts/tasklines.mjs done 13 --note "Merged in abc123"
+TASKS.md:13: [x] Warn on near-miss fields who:claude (part of ^check)
+$ node scripts/tasklines.mjs start next --who claude
+“Add next and show” is held up: it waits for ^check “Add a check command” (line 11, active). Use --force to do it anyway.
+```
 
 ### 5. A `ref:` field (proposed)
 
@@ -457,7 +502,8 @@ it says what is missing, not only what comes first.
    `TASKS.md`.
 3. ~~Add `next` and `show` with JSON.~~ Done. Add the session-start hook where
    a `TASKS.md` is adopted.
-4. Add verified edit commands, extending `src/edit/` with its re-read check.
+4. ~~Add verified edit commands, extending `src/edit/` with its re-read check.~~
+   Done.
 5. Decide on `ref:` and on cross-file names from what steps 1 to 4 show.
 
 ## Open questions for the owner

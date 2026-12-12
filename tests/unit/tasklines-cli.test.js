@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { priorityRank, nextTasks, findTask } from '../../scripts/tasklines.mjs';
+import { priorityRank, nextTasks, findTask, freeName } from '../../scripts/tasklines.mjs';
 import { build } from './helpers.js';
 const run = promisify(execFile), SCRIPT = new URL('../../scripts/tasklines.mjs', import.meta.url).pathname;
 const cli = (args, cwd) => run(process.execPath, [SCRIPT, ...args], { cwd }).then(({ stdout }) => ({ code: 0, stdout }), error => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }));
@@ -97,4 +97,95 @@ test('next and show warn on stderr when the list has errors, and keep JSON on st
 test('next names the task a part belongs to', async () => {
   const dir = await folder({ 'TASKS.md': LIST });
   assert.match((await cli(['next', '--who', 'curt', '--today', '2027-03-05'], dir)).stdout, /^TASKS\.md:16: \[ \] Announce \(part of \^ship\)$/m);
+});
+
+const WORK = `# Work
+
+- @claude can:js
+
+## Build
+
+- [x] Base ^base done:2027-03-01
+- [ ] Check ^check after:base
+  - [ ] Part one
+- [ ] Next ^next after:check
+- [ ] Ana's ^anas who:ana
+`;
+const at = (dir, ...args) => cli([...args, '--today', '2027-03-05'], dir);
+const read = dir => fs.readFile(path.join(dir, 'TASKS.md'), 'utf8');
+test('start claims a ready task, and refuses held-up, finished or someone else’s tasks', async () => {
+  const dir = await folder({ 'TASKS.md': WORK });
+  const held = await at(dir, 'start', 'next', '--who', 'claude');
+  assert.equal(held.code, 1); assert.match(held.stderr, /held up: it waits for \^check “Check” \(line 8, ready\)\. Use --force/); assert.equal(await read(dir), WORK);
+  assert.equal((await at(dir, 'start', 'anas', '--who', 'claude')).code, 1);
+  assert.match((await at(dir, 'start', 'anas', '--who', 'claude')).stderr, /assigned to ana/);
+  assert.equal((await at(dir, 'start', 'base')).code, 1);
+  const started = await at(dir, 'start', 'check', '--who', '@claude');
+  assert.equal(started.code, 0); assert.equal(started.stdout, 'TASKS.md:8: [/] Check ^check who:claude\n');
+  assert.match(await read(dir), /^- \[\/\] Check \^check after:base who:claude$/m);
+  const again = await at(dir, 'start', 'check', '--who', 'claude');
+  assert.equal(again.code, 0); assert.match(again.stdout, /already in progress\. Nothing was changed\./);
+  assert.equal((await at(dir, 'start', 'next', '--force')).code, 0);
+  assert.match(await read(dir), /^- \[\/\] Next \^next after:check$/m);
+});
+test('done ticks with today’s date and a note, and waits for parts unless forced', async () => {
+  const dir = await folder({ 'TASKS.md': WORK });
+  const early = await at(dir, 'done', 'check');
+  assert.equal(early.code, 1); assert.match(early.stderr, /parts still to do: “Part one”/);
+  assert.equal((await at(dir, 'done', '9', '--note', 'Merged in abc123')).code, 0);
+  assert.equal((await at(dir, 'done', 'check')).code, 0);
+  assert.equal(await read(dir), WORK.replace('- [ ] Check ^check after:base\n  - [ ] Part one\n', '- [x] Check ^check after:base done:2027-03-05\n  - [x] Part one done:2027-03-05\n    Merged in abc123\n'));
+  assert.match((await at(dir, 'done', 'check')).stdout, /already done\. Nothing was changed\./);
+});
+test('release, cancel and note', async () => {
+  const dir = await folder({ 'TASKS.md': WORK });
+  assert.match((await at(dir, 'release', 'check')).stderr, /not in progress; it is ready/);
+  await at(dir, 'start', 'check', '--who', 'claude');
+  assert.equal((await at(dir, 'release', 'check', '--who', 'claude', '--note', 'Stuck on the parser')).code, 0);
+  assert.match(await read(dir), /^- \[ \] Check \^check after:base\n {2}- \[ \] Part one\n {2}Stuck on the parser$/m);
+  assert.equal((await at(dir, 'cancel', 'anas', '--note', 'Not needed')).code, 0);
+  assert.equal((await at(dir, 'note', 'next', 'Waiting on review')).code, 0);
+  assert.match(await read(dir), /^- \[-\] Ana's \^anas who:ana\n {2}Not needed$/m);
+  assert.match(await read(dir), /^- \[ \] Next \^next after:check\n {2}Waiting on review$/m);
+  const bad = await cli(['note', '--today', '2027-03-05', 'next', '--', '- a list item'], dir);
+  assert.equal(bad.code, 1); assert.match(bad.stderr, /not made/);
+});
+test('add names a new task, places it, and refuses one that would not read back or adds an error', async () => {
+  const dir = await folder({ 'TASKS.md': WORK });
+  const added = await at(dir, 'add', 'Write the docs', 'after:next', 'who:claude', '--section', 'build');
+  assert.equal(added.code, 0); assert.equal(added.stdout, 'TASKS.md:12: [ ] Write the docs ^write-docs who:claude\n');
+  assert.equal((await at(dir, 'add', 'Part two', '--under', 'check', '--name', 'two')).code, 0);
+  assert.equal(await read(dir), WORK.replace('  - [ ] Part one\n', '  - [ ] Part one\n  - [ ] Part two ^two\n') + '- [ ] Write the docs ^write-docs after:next who:claude\n');
+  assert.match((await at(dir, 'add', 'Bad', 'due:tomorrow')).stderr, /title would read as “Bad \^bad due:tomorrow”/);
+  assert.match((await at(dir, 'add', 'Loop', '--name', 'loop', 'after:loop')).stderr, /would add an error: line \d+: These tasks wait for each other: Loop → Loop\./);
+  assert.match((await at(dir, 'add', 'X', '--name', 'two')).stderr, /already used on line 10/);
+  assert.match((await at(dir, 'add', 'X', '--section', 'Nope')).stderr, /no section is called “Nope”\. Sections: “Build”/);
+  assert.match((await at(dir, 'add', 'X', '--under', 'nope')).stderr, /no task is named “nope”/);
+});
+test('--dry-run shows the change without writing; --json reports it', async () => {
+  const dir = await folder({ 'TASKS.md': WORK });
+  const dry = await at(dir, 'start', 'check', '--who', 'claude', '--dry-run');
+  assert.equal(dry.stdout, 'TASKS.md: not written (--dry-run)\n- 8: - [ ] Check ^check after:base\n+ 8: - [/] Check ^check after:base who:claude\n');
+  assert.equal(await read(dir), WORK);
+  const json = JSON.parse((await at(dir, 'add', 'New', '--json')).stdout);
+  assert.deepEqual({ written: json.written, name: json.task.name, line: json.task.line, removed: json.removed, added: json.added },
+    { written: true, name: 'new', line: 12, removed: [], added: [{ line: 12, text: '- [ ] New ^new' }] });
+  const refused = await at(dir, 'start', 'nope', '--json');
+  assert.equal(refused.code, 1); assert.deepEqual(JSON.parse(refused.stdout), { file: 'TASKS.md', written: false, refused: 'TASKS.md: no task is named “nope”.' });
+});
+test('a list with errors is not edited unless forced, and other formats refuse what they cannot say', async () => {
+  const dir = await folder({ 'TASKS.md': '- [ ] A ^x\n- [ ] B ^x\n', 'todo.txt': 'Call mum\n', 'other.md': '- [ ] A\n' });
+  assert.match((await at(dir, 'start', 'x')).stderr, /has an error, so it was not edited/);
+  assert.equal((await at(dir, 'start', 'x', '--force')).code, 0);
+  assert.match((await at(dir, 'start', '1', 'todo.txt')).stderr, /todo\.txt lists cannot have this edit made here/);
+  assert.equal((await at(dir, 'done', '1', 'todo.txt')).code, 0);
+  assert.equal(await fs.readFile(path.join(dir, 'todo.txt'), 'utf8'), 'x 2027-03-05 Call mum\n');
+  assert.equal((await at(dir, 'done', '1', '--file', 'other.md')).code, 0);
+  for (const args of [['start'], ['note', 'x'], ['add'], ['add', 'X', '--under', 'a', '--section', 'b'], ['add', 'X', '--name', '1x'], ['start', 'x', 'a.md', 'b.md'], ['note', 'x', 'text', '--note', 'n'], ['start', 'x', '--who', 'two words']])
+    assert.equal((await at(dir, ...args)).code, 2, args.join(' '));
+});
+test('new names come from the title and never clash', async () => {
+  const model = await build('- [ ] A ^write-docs\n- [ ] B ^write-docs-2');
+  assert.deepEqual(['Write the docs', 'Résumé: update it!', '42 things', '', 'A very long title that keeps going'].map(title => freeName(title, model)),
+    ['write-docs-3', 'resume-update-it', 'task-42-things', 'task', 'very-long-title-that']);
 });
