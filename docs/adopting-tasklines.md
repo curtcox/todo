@@ -33,6 +33,7 @@ conversion.
 | What happens to plans in `todo/`, `TODO/` and `done/`? | They stay, as design documents. Tasks link to them in notes. |
 | Who is declared? | `@curt` and `@claude`, plus resources for outside services and other repositories. |
 | How is the command line run? | A devDependency where there is a `package.json`; `npx` from GitHub where there is not. Both pinned to the same tag. |
+| …unless the package files must not change | Use `npx` where `package.json` ships (a library's release copies it), where `package-lock.json` feeds a build hash (gallery fingerprints), or in a fork that tracks upstream. |
 | GitHub issues | Stay where they are. They are not imported unless the owner says so. |
 
 ## 0. Before you start
@@ -277,6 +278,14 @@ as parts. Add `Task: ^name` to each deviation in `AGENTS.md`.
   comes later, by whole sections (see
   [Policies](agent-tracking.md#policies)).
 - No secrets anywhere: name the capability (`needs:"npm token"`), not the value.
+- Parts do not inherit `who:` from their parent. Give each owner part its own `who:curt`.
+- There is no `before:` field. Put `after:` on the task that waits.
+- Parts already hold up their parent: an `after:` from a parent to its own part is a cycle.
+- `needs:"…"` that no declared resource provides is a warning. For something another
+  project must do, add a part `who:<resource> #external` instead, with a note naming
+  that project's task.
+- A decision that blocks only part of a task is a sibling task, not a part, or the
+  rest of the work waits on it too.
 
 ## 4. Check the list
 
@@ -304,6 +313,13 @@ tl next --limit 0
 - Run `tl show` on two or three blocked tasks and check the reasons are right.
 
 ## 5. Retire the old record
+
+A checklist inside a published document that is translated or hash-stamped (its
+translations would go stale) stays where it is. Add one task per area that points at
+it, and say in `TASKS.md`'s header that the checklist keeps its own state. Documents
+that are rendered into a site (Markdown to HTML, offline manifests) must be regenerated
+after the pointer is added; link `TASKS.md` there by its GitHub URL, since the site
+does not publish it.
 
 1. Delete `STATUS.md` (or the old checklist) with `git rm`.
 2. Change every reference to this repository's status file: `AGENTS.md`,
@@ -398,6 +414,9 @@ use the installed command when `node_modules` has it and fall back to `npx` from
 GitHub otherwise, so they also work in a fresh clone and in a repository without
 a `package.json`. Put the real tag in both.
 
+If `.gitignore` ignores `.claude/`, narrow it to `.claude/*` and `!.claude/settings.json`,
+so the shared hooks are committed and local settings are not.
+
 ```json
 {
   "hooks": {
@@ -458,7 +477,9 @@ jobs:
       - run: npx --yes github:curtcox/todo#TAG check --strict TASKS.md
 ```
 
-Use the branch name the repository deploys from. If its `npm run check` (or
+Use the branch name the repository deploys from. A repository whose objects are SHA-256
+(`git rev-parse --show-object-format`) cannot use `actions/checkout`; check out with
+plain `git` as its other workflows do. If its `npm run check` (or
 equivalent) is what agents are told to run before committing, also add
 `tasklines check --strict TASKS.md` to it.
 
@@ -481,6 +502,13 @@ equivalent) is what agents are told to run before committing, also add
 3. `grep -rn 'STATUS\.md' --exclude-dir=node_modules --exclude-dir=.git .` finds
    nothing that still treats it as live.
 4. Run the repository's own tests and checks, as its `AGENTS.md` says.
+   Don't pipe a check into `tail` inside a `&&` chain: the pipe hides its exit code.
+   If a check fails, compare with the tree before your change (`git stash -u`). Before
+   `git add -A`, read `git status --short`: test runs can rewrite tracked files (lock
+   files, generated output), and those don't belong in the commit.
+   Where the lint formats Markdown (prettier through ESLint), let it format
+   `TASKS.md` and run `check` again: notes indented to six spaces still parse. Say in
+   the Work tracking section to format after `tl` edits.
 5. If the repository deploys a site from its files, check that `TASKS.md`,
    `AGENTS.md` and `.claude/` are not published: a staging allowlist leaves them
    out, while Pages serving the repository root publishes them.

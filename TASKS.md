@@ -47,6 +47,10 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Converted calendar 2026-12-12 on main (66ae8d2, unpushed): phased plan
   Converted sheets 2026-12-12 on main (c059535, unpushed): ordered queue, ledger kept
   Converted tally 2026-12-12 on main (3ac9225, unpushed): deviations became tasks
+  Earlier six (cronly … tally) are now on origin/main; hashbin.org's local checkout sits on branch deviation-tasks
+  Converted and pushed 2026-12-12, STATUS sources: device-based-auth, P2PMFA, money-problems (npx), not-just-me (site ported), subetha (pnpm)
+  Converted and pushed 2026-12-12, plan sources: binfire, gripeline, pages, notebooks, livelier, R, PythonOnline, GnuPlotOnline, Fragment Kit (npx)
+  Converted and pushed 2026-12-12, seeded from docs: apptron, modl, ManimOnline, AudioOnline (npx), GPTScript, dba-actions, 256t.org, Still-QR, wash, TinCAN, slidev fork (npx)
 
 ## Formats and testing
 
