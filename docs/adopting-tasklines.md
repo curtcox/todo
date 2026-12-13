@@ -75,6 +75,8 @@ Sort what you find into these:
 | Open GitHub issues | Stay in GitHub. Mention the count to the owner |
 | A machine-readable record of the product's status, such as a ledger of limitations that generates docs (`docs/compatibility.json`) | Stays. It says what the product does, not what work is left. Tasks cite its IDs |
 | An ordered work queue in a roadmap (rows with order, tier, IDs, work, completion evidence) | Tasks in the same order (step 3); the roadmap keeps its rules |
+| Declared deviations from the ecosystem principles in `AGENTS.md`, each with a "Plan:" | The declarations stay (the principles require them). Each plan becomes a task in an "Ecosystem principles" section, and each deviation names its task (step 3) |
+| Decision records with their own IDs (`T…` in `docs/DECISIONS.md`) | Stay. Citations of them that went through the status file (`STATUS T3`) become `DECISIONS T3` (step 5) |
 | A `TASKS.md` already | The repository is converted; skip to step 6 and check the wiring |
 
 **Stop and ask** if:
@@ -252,9 +254,24 @@ agent can do now and an owner part that waits on it.
 A task found during the conversion goes at the end of its section, where `tl add` puts
 it. Leave its place in an ordered queue to the owner, and say so in the report.
 
+### From declared deviations
+
+One task per deviation's plan, in an "Ecosystem principles" section whose prose says to
+remove the deviation in the commit that finishes its task. Name the task from the plan
+(`^topup-fee`) and put the cited rule (`§4.2.2a`) and the evidence in notes. A plan the
+owner decides, confirms or sets gets `needs:decide who:curt` (or `needs:ops` for
+dashboards and alerts). A deviation whose plan finishes an existing row joins that task
+as parts. Add `Task: ^name` to each deviation in `AGENTS.md`.
+
 ### Rules while writing
 
 - One task per line, fields at the end. Never wrap a task line.
+- Only the task's own name may follow a `^` on its line. Another repository's task in a
+  title is written `(hashbin task L24)`, not `(hashbin ^L24)`.
+- A 🟨 row that names no step left still gets `[/]`, `who:curt` and a note asking the
+  owner to confirm and tick it. Don't tick it for them.
+- Links from notes to moved logs name the file, not a heading anchor: GitHub's anchors
+  for headings like `## L1: Enable deployment` are not the row ID.
 - Names are permanent: keep every old ID, even of finished rows, so commits that
   cite `L19` still find `^L19`. Keep finished rows in their sections; archiving
   comes later, by whole sections (see
@@ -294,6 +311,8 @@ tl next --limit 0
    scripts, tests and code comments. Search for the bare word too
    (`grep -rn STATUS`), since rows are often cited as `STATUS L3`. "Its STATUS
    row" becomes "its task in `TASKS.md`"; "(STATUS L3)" becomes "(task L3)".
+   A decision ID cited through the status file (`STATUS T3`, where `T…` rows live in
+   `docs/DECISIONS.md`) becomes `DECISIONS T3`.
    Leave alone citations of *another* repository's status (`DBA STATUS B17`,
    `tally STATUS B8`: any name before `STATUS`), vendored code, and names that
    merely contain the word (`MAX_STATUS_INDEX`). In dated records such as
@@ -313,7 +332,14 @@ tl next --limit 0
    anchor, and map its old item numbers to task names ("§8.1 `^hashbin-client`"),
    so citations elsewhere still lead somewhere. Then change those citations
    (`PLAN §8.1`, `(§8)`) to name the task.
-6. Replace the repository's old "Plans and status" rules in `AGENTS.md` with the
+6. A status line in a plan that the old record had already overtaken ("owner work is
+   left (L1–L5)" after L1–L5 passed) is corrected in the same edit that points it at
+   `TASKS.md`.
+7. Check file-size limits before editing a doc that is near one: a plan 1 byte under
+   its limit fails on any net growth, and the limit is never raised. Keep pointer edits
+   no longer than what they replace, and leave historical lists ("the scaffold added
+   `STATUS.md`") as they were.
+8. Replace the repository's old "Plans and status" rules in `AGENTS.md` with the
    section in step 6. Keep what is still true of plans: they are written to be
    picked up cold, and move to `done/` when finished, in the same commit that
    ticks their task.

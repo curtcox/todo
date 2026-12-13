@@ -46,6 +46,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Converted pedway 2026-12-12 on main (a326ecd, unpushed): plan-section source, new AGENTS.md
   Converted calendar 2026-12-12 on main (66ae8d2, unpushed): phased plan
   Converted sheets 2026-12-12 on main (c059535, unpushed): ordered queue, ledger kept
+  Converted tally 2026-12-12 on main (3ac9225, unpushed): deviations became tasks
 
 ## Formats and testing
 
