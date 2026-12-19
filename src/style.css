@@ -1,5 +1,6 @@
 :root { --td-ink: #1b2a25; --td-paper: #f5f8f5; --td-accent: #176a59; --td-line: #cad4cc; --td-soft: #54665f; --td-ready: #0f7a5c; --td-active: #2f6fd0; --td-blocked: #c07a00; --td-late: #c62f22; color-scheme: light dark; }
 body { margin: 0; background: var(--td-paper); color: var(--td-ink); font: 16px/1.45 system-ui, sans-serif; }
+#lists-open { padding: 6px 12px; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 main { padding: 0 max(12px, env(safe-area-inset-left)) 12px max(12px, env(safe-area-inset-right)); }
 .fk-workspace { min-height: calc(var(--fk-viewport-height, 100vh) - 96px); }
 /* The first row holds the tabs; without this they stretch to share the height. */

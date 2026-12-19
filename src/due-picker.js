@@ -1,4 +1,4 @@
-import { createDialog, element } from '../vendor/fragment-kit-v0.8.1/src/index.js';
+import { createDialog, element } from '../vendor/fragment-kit-v0.10.0/src/index.js';
 // A small dialog that sets or clears one task's due date.
 export function createDuePicker({ onPick }) {
   const dialog = createDialog('Due date', { id: 'due-dialog' });

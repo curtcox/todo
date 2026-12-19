@@ -1,6 +1,6 @@
 import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderScheduler, HashBinStore,
   HashBinPanel, createShareDialog, createQrDialog, OfflineClient, download, element,
-  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel } from '../vendor/fragment-kit-v0.8.1/src/index.js';
+  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel } from '../vendor/fragment-kit-v0.10.0/src/index.js';
 import { config, type, urlState, VIEWS } from './config.js';
 import { examples } from './examples.js';
 import { FORMATS, formatOf, detect } from './formats/registry.js';
@@ -16,8 +16,8 @@ import { createEditor } from './editor/index.js';
 const diagnostics = createDiagnosticsCollector();
 // A model provider's sign-in returns here. Its code is taken off the address first.
 let aiCallback = false, aiCallbackError;
-try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.8.1/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
-let tabs, feedback, ask, asking;
+try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.10.0/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
+let tabs, feedback, ask, asking, lists, listing;
 
 const source = createEditor(document.getElementById('source'), { onInput: () => changed() });
 const format = document.getElementById('format');
@@ -40,6 +40,10 @@ const shell = createShell({ config, actions: [
   ...(config.ai ? [{ label: 'Ask AI', id: 'ask-open', extra: true, onClick: () => loadAsk().then(() => ask.open(), error => { status.textContent = error.message; }) }] : []),
   { label: 'Full screen', id: 'fullscreen-toggle', extra: true, onClick: toggleFullscreen },
 ] });
+// Named lists. Its label says which list is open, so it stays in the bar.
+const listsButton = element('button', 'Lists', { type: 'button', id: 'lists-open' });
+listsButton.onclick = () => void openLists();
+shell.header.querySelector('.fk-brand').after(listsButton);
 // Downloads stay under More at every width so the toolbar fits on one line.
 for (const [label, id, save] of [
   ['Convert…', 'convert-open', () => convert.open()],
@@ -70,7 +74,7 @@ let loadRevision = 0, lastNavigationEvent = location.href;
 function apply(doc, cid) {
   current = type.normalize(doc); delete ui.month; ask?.cancel();
   source.setValue(current.src); format.value = current.todo.format; layout.value = current.todo.layout; show.value = current.todo.show;
-  scheduler.schedule(snapshot(), {}, true); drafts.opened();
+  scheduler.schedule(snapshot(), {}, true); drafts.opened(); lists?.opened(snapshot());
   if (cid) {
     const href = urlState.link(location.href, cid);
     history.replaceState(null, '', href); savedQR = { fingerprint: fingerprint(), href };
@@ -100,7 +104,7 @@ function changed() {
   ++loadRevision; hashbin.cancelLoad(); libraryPanel?.changed();
   try { current = snapshot(); } catch (error) { status.textContent = error.message; return; }
   status.textContent = '';
-  scheduler.schedule(current); urlState.write(current, { view: currentView() });
+  scheduler.schedule(current); urlState.write(current, { view: currentView() }); lists?.changed(current);
   const saved = drafts.attempt(current, true); shell.draftStatus.textContent = saved ? 'Draft saved on this device' : 'Draft could not be saved';
 }
 format.addEventListener('change', changed); layout.addEventListener('change', changed); show.addEventListener('change', changed);
@@ -174,6 +178,13 @@ async function navigate(href = location.href) {
       if (result?.snapshot && result.error) history.replaceState(null, '', urlState.build(result.snapshot).href);
       return;
     }
+    if (intent.kind === 'named') {
+      // The link names a list on the reader's own account, or invites them to one.
+      // Nothing is contacted until they choose Load or Join.
+      apply(examples[0].document, null);
+      await openLists(intent);
+      return;
+    }
     if (intent.kind === 'report') {
       apply(examples[0].document, null);
       void libraryPanel?.opened(examples[0].document, { record: false });
@@ -242,4 +253,22 @@ function loadAsk() {
   }).catch(error => { asking = null; throw error; });
 }
 if (config.ai) void loadAsk().catch(() => {}); // Ask AI tries again and reports the problem
+// So do named lists, which also need to know what is on screen.
+function loadLists() {
+  return listing ??= import('./lists.js').then(async ({ createLists }) => {
+    const created = await createLists({ config, type, store, getSnapshot: snapshot, button: listsButton, show: (doc, why) => {
+      const previous = snapshot(), view = currentView();
+      ++loadRevision; hashbin.cancelLoad(); libraryPanel?.cancelLoad(); apply(doc);
+      if (JSON.stringify(previous) !== JSON.stringify(snapshot())) urlState.commit(doc, { previous, view });
+      lastNavigationEvent = location.href;
+      const kept = drafts.attempt(doc, true); shell.draftStatus.textContent = kept ? 'Draft saved on this device' : 'Draft could not be saved';
+      if (why !== 'loaded') created.changed(doc);
+      void libraryPanel?.opened(doc, { record: false });
+      status.textContent = 'Use Back to return to the list you had.';
+    } });
+    lists = created; lists.opened(snapshot());
+  }).catch(error => { listing = null; throw error; });
+}
+function openLists(intent) { return loadLists().then(() => lists.open(intent), error => { status.textContent = error.message; }); }
+void loadLists().catch(() => {});
 void offline.init().catch(error => { shell.offlineStatus.textContent = error.message; });

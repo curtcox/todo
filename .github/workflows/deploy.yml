@@ -19,4 +19,4 @@ jobs:
     with:
       stage-command: node scripts/stage.mjs
       path: _site
-      verify-marker: todo-fragment-kit-v0.8.1
+      verify-marker: todo-fragment-kit-v0.10.0

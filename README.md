@@ -3,7 +3,7 @@
 Todo lists you write as text and share as links. A buildless, single-page
 editor; the whole list travels in its link. Built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
-v0.8.1.
+v0.10.0.
 
 **Live: <https://curtcox.github.io/todo/>**. [Examples](https://curtcox.github.io/todo/gallery.html).
 See [the plan](PLAN.md).
@@ -11,6 +11,8 @@ See [the plan](PLAN.md).
 - [Formats](docs/formats/README.md): Tasklines (the native format), GitHub checklists,
   Obsidian Tasks, todo.txt, Org-mode, TaskPaper, [x]it!,
   iCalendar and Mermaid, and converting between them
+- [Named lists](docs/named-lists.md): save `/groceries` on one device, load it on
+  another, and share it with people; changes made in two places are combined
 - [Asking an AI](docs/ai.md): optional, with your own chat or account
 - [Links](docs/url-format.md): what a link contains
 - [Tracking agent work](docs/agent-tracking.md): an evaluation of Tasklines files

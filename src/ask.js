@@ -1,5 +1,5 @@
-import { createDialog, element } from '../vendor/fragment-kit-v0.8.1/src/index.js';
-import { createAi, createAskPanel, createAiSettings, createSampleChooser } from '../vendor/fragment-kit-v0.8.1/src/ai/index.js';
+import { createDialog, element } from '../vendor/fragment-kit-v0.10.0/src/index.js';
+import { createAi, createAskPanel, createAiSettings, createSampleChooser } from '../vendor/fragment-kit-v0.10.0/src/ai/index.js';
 import { renderView } from './render/view.js';
 import { createTodoWorker } from './worker-client.js';
 import { DESCRIBE } from './ai-type.js';

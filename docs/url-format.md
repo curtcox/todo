@@ -1,12 +1,14 @@
 # Links
 
 A Todo link carries the whole list. Nothing is stored on a server unless you
-choose **Save** to HashBin.
+choose **Save** to HashBin or save a [named list](named-lists.md).
 
 | Form | Meaning |
 | --- | --- |
 | `#v1.<payload>` | The document, compressed with lz-string. Made by the app. |
 | `#<CID>` | A document saved to HashBin, checked against its content ID. |
+| `#n1.<name>` | A [named list](named-lists.md) on the reader's own account. Asks before loading. |
+| `#n1.<name>~<invitation>` | An invitation to one. The code that goes with it is never in the link. |
 | `?example=<id>` | A gallery example; the address then becomes its `#v1.` link. |
 | `?view=source` / `?view=tasks` | Show one panel. Without it, both (Split). |
 

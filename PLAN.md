@@ -39,7 +39,7 @@ apps, and reminders that fire.
 ## 2. Starting point: the calendar app
 
 [calendar](https://github.com/curtcox/calendar) already does most of this for
-calendar formats, on Fragment Kit v0.8.1: several text formats feed one model,
+calendar formats, on Fragment Kit v0.10.0: several text formats feed one model,
 which feeds several views, with image marks, conversion with loss reports, Ace
 modes, a gallery and CI. It is a closer match than Sheets, so Todo starts from
 its structure.
@@ -243,12 +243,14 @@ larger when clicked. Offline copies do not include them.
 
 ## 8. Fragment Kit features
 
-Pinned at **v0.8.1**, the current release.
+Pinned at **v0.10.0**.
 
 - **URL:** `#v1.` state, CID links, `?example=`, drafts never override a link.
 - **Screens:** full-screen text, full-screen rendered, split, full-screen
   workspace, phone tabs.
 - **Sharing:** Share, short links, QR codes and scanning, HashBin save and load.
+- **Named lists:** `/groceries` saved, loaded and shared between devices and accounts
+  through HashBin ([named lists](docs/named-lists.md)).
 - **Keeping:** local drafts, named document library with history, downloads.
 - **Elsewhere:** offline/PWA, bug reports, gallery, optional AI (off by default).
 
@@ -333,6 +335,8 @@ Made by the owner:
 - **Availability** is shown and checked, with warnings. No automatic scheduling.
 - **Syntax:** a new native format, plus documented extensions to existing ones.
 - **Editing in the rendered view:** quick edits only.
+- **Named lists** (2026-12-19): the owner invites others; each device is approved once;
+  changes to different tasks are combined, and clashes wait for a choice.
 
 Defaults chosen here, easy to change:
 

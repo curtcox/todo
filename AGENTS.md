@@ -1,9 +1,9 @@
 # Todo
 
-Buildless static ES-module app on Fragment Kit v0.8.1, vendored
+Buildless static ES-module app on Fragment Kit v0.10.0, vendored
 `--without-browser-engine`. Read PLAN.md for scope and phases, README.md for commands.
 Follow the [256t principles](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md)
-and `vendor/fragment-kit-v0.8.1/docs/contracts.md`.
+and `vendor/fragment-kit-v0.10.0/docs/contracts.md`.
 
 - `src/app.js` wires the kit shell, URL state, views, sharing, HashBin, library.
 - `src/document.js` is the document schema: `{ src, todo: { format, layout, show, today, weekStart } }`.
@@ -27,6 +27,10 @@ and `vendor/fragment-kit-v0.8.1/docs/contracts.md`.
 - `src/ai-type.js` is what the optional AI is told and how its answers are checked; `src/ask.js`
   is its dialog. Nothing may be sent without the reader asking. Run `npm run ai:suite`
   after changing a format writer. A new format needs a line in `DESCRIBE`.
+- `src/lists.js` is named lists (`/groceries`): the kit's `src/named/` panel, with lists merged by
+  `src/merge.js`. A merge is read back as tasks and refused unless it holds both sides' changes;
+  never weaken that check. Nothing is contacted without a click. See `docs/named-lists.md`.
+  `tests/browser/lists-server.mjs` serves the app against the kit's fake services.
 - `docs/formats/tasklines.md` is the authority on Tasklines syntax.
 - `scripts/tasklines.mjs` is the command line for task lists in files (`check`, `next`,
   `show`, and edits through `src/edit/`); it reuses `src/pipeline.js`, so anything the

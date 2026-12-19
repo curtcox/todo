@@ -50,5 +50,33 @@
         }
       }
     ]
+  },
+  "services": {
+    "purpose": "Save and load your named todo lists, and share them with the people you invite.",
+    "dba": {
+      "frame": "https://devicebasedauth.org/frame/v1.6/"
+    },
+    "hashbin": {
+      "routes": [
+        "dba"
+      ],
+      "actions": [
+        "content:write",
+        "aliases:read",
+        "aliases:write",
+        "aliases:share",
+        "aliases:purchase"
+      ],
+      "retentionMonths": 24
+    },
+    "deployments": {
+      "https://curtcox.github.io/todo/": {
+        "dba": true
+      }
+    },
+    "budget": {
+      "day": 1,
+      "month": 5
+    }
   }
 }
