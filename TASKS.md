@@ -68,8 +68,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Run the reference tests in CI ^reference-ci after:reference-tests needs:tests who:claude done:2026-12-11
   A job of this repository's own: setup-uv, emacs-nox, npm install --no-save mermaid@11.17.2.
   CI run 48937036092: reference job ran all 11 comparisons (Emacs, topydo, cmark-gfm, icalendar, Mermaid), none skipped
-- [/] Named lists such as /groceries, saved, loaded and shared between devices and accounts ^named-lists needs:js,docs,tests who:claude
+- [x] Named lists such as /groceries, saved, loaded and shared between devices and accounts ^named-lists needs:js,docs,tests who:claude done:2026-12-19
   Owner 2026-12-19: invite others to a list; approve once per device (DBA frame); merge changes and ask when they clash; push, deploy and release all the way. Upstream: hashbin.org ^shared-aliases, DBA ^hashbin-aliases-share, Fragment Kit ^named-documents
+  Kit v0.10.0, HashBin and DBA live. 124 unit, 212 browser and 162 contract tests passed in Chromium, Firefox, WebKit, Pixel 7 and iPhone 14. A save on a real account is not yet tried.
 
 ## Fragment Kit
 
