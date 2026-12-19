@@ -51,8 +51,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Converted and pushed 2026-12-12, STATUS sources: device-based-auth, P2PMFA, money-problems (npx), not-just-me (site ported), subetha (pnpm)
   Converted and pushed 2026-12-12, plan sources: binfire, gripeline, pages, notebooks, livelier, R, PythonOnline, GnuPlotOnline, Fragment Kit (npx)
   Converted and pushed 2026-12-12, seeded from docs: apptron, modl, ManimOnline, AudioOnline (npx), GPTScript, dba-actions, 256t.org, Still-QR, wash, TinCAN, slidev fork (npx)
-- [/] Add an archive command for finished tasks ^archive needs:js who:claude
+- [x] Add an archive command for finished tasks ^archive needs:js who:claude done:2026-12-19
   Asked 2026-12-19: tasks, sections or --all sweep into TASKS-done.md; refuse if anything left names them
+  archive REF…|--section|--all [--before] in scripts/tasklines.mjs; src/edit/archive.js reads back list, archive and both together; tests in archive.test.js, tasklines-archive.test.js; docs in agent-tracking.md
 
 ## Formats and testing
 

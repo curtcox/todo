@@ -65,6 +65,8 @@ it can make the change: its edits are read back and refused if anything else wou
 - Never use `--force` to get past a refusal without saying why in a note.
 - Steps within one session stay in the session's own todo list, not here.
 - Never put secrets in the list. Name what is needed: `needs:"npm token"`.
+- Move finished tasks out only with `tl archive` (to `TASKS-done.md`), and only when
+  asked: it refuses any task that something left still names.
 - `npm run check` runs `tl check --strict`, so the list must stay free of warnings.
 
 ## Deviations

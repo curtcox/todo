@@ -32,7 +32,7 @@ Two things stopped it being reliable for agents:
    eye and could not check its own edits. *Fixed:* `check` validates a file,
    `next` says what can be worked on, `show` explains one task, and `start`,
    `done`, `cancel`, `release`, `note` and `add` make edits that are read back
-   before they are written.
+   before they are written, and `archive` moves finished tasks out the same way.
 
 Both were cheap because the pipeline is DOM-free and runs in Node.
 Cross-repository references are worth adding only once several repositories
@@ -180,9 +180,11 @@ These need no code. They belong in the project's `AGENTS.md`.
   left, what was surprising. Detailed reasoning goes in commits or pull requests.
 - **Cancel, don't delete.** Use `[-]` with a note, so dependents still resolve
   and the history reads.
-- **Archive whole sections**, never single tasks, once nothing open waits on
-  them. Move them to `TASKS-done.md`; until cross-file names exist (below), check
-  that nothing still names them.
+- **Archive with the command, never by hand.** `archive` moves finished tasks,
+  with their parts and notes, to `TASKS-done.md`, and refuses any that a task
+  left behind still names, so the list keeps checking clean on its own. Archive
+  when the list grows long to read, not as part of finishing a task: a finished
+  task is the evidence for a while. `--before` keeps recent work in view.
 - **Session-level steps stay in the session.** Claude Code's own todo list is for
   the steps of one turn. `TASKS.md` is for work that outlives a session. Copying
   every step into it makes noisy diffs and conflicts.
@@ -476,9 +478,67 @@ shift in numbering).
   `note check -- "- a list item"`. That note would be refused anyway, since it
   would read back as a part, not a note.
 
+#### Archiving finished tasks
+
+`archive` moves finished tasks out of the list into its archive, `TASKS-done.md`
+beside it (`--to FILE` names another), so the list stays short to read:
+
+| Command | Moves |
+| --- | --- |
+| `archive REF…` | The tasks named, by `^name` or line number. Refused, all of them, if any cannot go |
+| `archive --section TITLE` | Every task in the section that can go; says which it kept and why |
+| `archive --all` | Every task in the list that can go; says which it kept and why |
+
+`--section` and `--all` take `--before YYYY-MM-DD`, to move only tasks finished
+before then: a task's latest `done:` date, its parts' included, must be earlier.
+A cancelled task with no `done:` date is kept. Since there are several tasks, the
+list is named with `--file`. `--dry-run` and `--json` work as for the other edits.
+
+A task can go when:
+
+- it is top-level, and it and all its parts are done or cancelled. Parts go with
+  it, never on their own;
+- it does not repeat, since a repeating task comes back. Sweeps pass over these;
+- nothing left in the list waits for it or its parts (`after:`), and nothing
+  unfinished left needs a capability that only it gives (`gives:`). What is left
+  must check as cleanly on its own as before;
+- the archive does not already use one of its names. Names are never reused:
+  `add` avoids names in the archive, and `show` says where an archived task went.
+
+In a sweep, holding one task back can hold back those it waits for, so in this
+repository's own list the chain from ^evaluate to ^adopt stays until ^review,
+which waits for ^adopt, is done.
+
+Tasks are moved line for line, notes included, and nothing else is changed. In
+the archive they go at the end of a section with the title they had, which is
+made if missing; tasks before any heading go before the archive's first heading.
+A section left with nothing but blank lines loses its heading; one with prose
+keeps it. A new archive starts with a title and a line saying where its tasks
+came from.
+
+Archived tasks may still name tasks that stayed. `check` reads an archive
+named like `TASKS-done.md` with the list beside it, so those names are reported
+as information, not as missing. An archive elsewhere (`--to`) gets the warnings.
+
+Each move is read back three ways before anything is written: the list must hold
+every other task as it was, the archive every task it had and each moved one as
+it was, and the two read together must resolve every name as before. The list
+must gain no warning or error, and the archive no error. `--force` only allows
+archiving from a list that already has errors; none of these checks can be
+skipped. The archive is written first, then the list, so an interrupted run can
+leave a task in both files but never in neither.
+
+```text
+$ node scripts/tasklines.mjs archive --all
+TASKS.md: archived 2 tasks to TASKS-done.md
+TASKS-done.md:7: [x] Pipeline ^node
+TASKS-done.md:8: [-] Old idea ^idea
+Kept ^check “Add a check command” (line 9, done): ^next “Add next and show” (line 10) waits for it.
+```
+
 Tasklines and Obsidian lists get every edit. GitHub checklists have no in
 progress or cancelled boxes, so they get `who:` and notes but not `start` or
-`cancel`. Tasks can be added only to Tasklines lists. Other formats can be ticked
+`cancel`. Tasks can be added and archived only in Tasklines lists. Other formats can be ticked
 (`done`) but refuse the rest; `src/formats/editors.js` lists which edits each
 format can make. Only Tasklines lists renew repeating tasks: there `every:` only
 describes, while elsewhere completing one means something else (Obsidian's Tasks

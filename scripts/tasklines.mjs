@@ -19,9 +19,12 @@
 //   release REF FILE [--who name]   back to open, and unassign
 //   note REF TEXT FILE              add a line to its notes
 //   add TITLE [FIELD…] [--under REF | --section TITLE] [--name id]
+//   archive REF… | --section TITLE | --all [--before DATE] [--to FILE]
+//                                   move finished tasks to FILE-done.md (see src/edit/archive.js)
 // start, done, cancel and release take --note TEXT too. All edits take --dry-run,
 // which shows the change without writing it, and --force, which skips the checks of
-// whether the edit makes sense (never the read-back). --file FILE names the file.
+// whether the edit makes sense (never the read-back, and never archive's checks of
+// what would be left behind). --file FILE names the file.
 // All take --json, --format id and --today YYYY-MM-DD. Bad arguments exit 2; a
 // refused edit or missing task exits 1.
 import fs from 'node:fs/promises';
@@ -31,10 +34,12 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { buildModel } from '../src/pipeline.js';
 import { editDocument, addTask } from '../src/edit/index.js';
+import { archiveTasks, archivable, archiveProblems } from '../src/edit/archive.js';
 import { NAME } from '../src/formats/fields.js';
 import { normalize, LAYOUTS, SHOW } from '../src/document.js';
 import { FORMAT_IDS } from '../src/formats/registry.js';
 import { isDate, localToday, addDays } from '../src/model/dates.js';
+import { isFinished } from '../src/model/task.js';
 import { interval } from '../src/convert/shared.js';
 
 // Installed from GitHub (see docs/agent-tracking.md), this runs as `tasklines`.
@@ -51,12 +56,14 @@ const USAGE = `Usage: ${SELF} <command> [options] [FILE]
   release REF FILE [--who name]                   back to open, and unassign
   note REF TEXT FILE                              add a line to a task's notes
   add TITLE [FIELD…] [--under REF | --section TITLE] [--name id]
+  archive REF… | --section TITLE | --all [--before DATE] [--to FILE]
+                                                  move finished tasks to FILE-done.md
 start, done, cancel and release take --note TEXT. Edits take --dry-run and --force.
 Options for all: --json, --format id, --today YYYY-MM-DD, --file FILE.
 FILE defaults to TASKS.md.`;
 const RANK = { error: 2, warning: 1, info: 0 };
 class UsageError extends Error {}
-const EDITS = new Set(['start', 'done', 'cancel', 'release', 'note', 'add']);
+const EDITS = new Set(['start', 'done', 'cancel', 'release', 'note', 'add', 'archive']);
 
 // Markdown files are read as Tasklines, since any Markdown checklist is one; others are detected.
 const formatFor = (file, format) => format ?? (/\.(?:md|markdown)$/i.test(file) ? 'tasklines' : 'auto');
@@ -69,6 +76,21 @@ async function load(file, { format, today = localToday() } = {}) {
   const model = await buildModel(documentFor(file, src, { format, today }), { today });
   return { file, src, model };
 }
+// Where a list's finished tasks are archived: TASKS.md → TASKS-done.md.
+export const archivePath = file => file.replace(/(\.[^./\\]*)?$/, ext => `-done${ext}`);
+// The list an archive was made from, if `file` is named like one and the list is there.
+const listFor = async file => { const list = file.replace(/-done(\.[^./\\]*)?$/, ext => ext.slice(5)); return list !== file && await fs.access(list).then(() => true, () => false) ? list : null; };
+// The names used in a list's archive, if it has one.
+async function archivedNames(file, options) {
+  const { model } = await load(archivePath(file), { ...options, format: 'tasklines' });
+  return new Map((model?.tasks ?? []).filter(task => task.key).map(task => [task.key, task]));
+}
+// “no task is named …”, and where it went if it was archived.
+async function missing(file, ref, options) {
+  if (/^\d+$/.test(ref)) return `${file}: no task on line ${ref}.`;
+  const name = ref.replace(/^\^/, ''), archived = (await archivedNames(file, options)).get(name);
+  return `${file}: no task is named “${name}”.${archived ? ` It was archived: ${archivePath(file)}:${archived.source.line}.` : ''}`;
+}
 const failing = (model, strict) => model.diagnostics.filter(item => RANK[item.severity] >= (strict ? 1 : 2));
 
 export async function check(files, { strict = false, ...options } = {}) {
@@ -76,6 +98,12 @@ export async function check(files, { strict = false, ...options } = {}) {
   for (const file of files) {
     const { error, model } = await load(file, options);
     if (error) { results.push({ file, error }); continue; }
+    // An archive is read with its list: a name it uses may be a task that stayed there.
+    const list = await listFor(file), stayed = list && new Set((await load(list, options)).model?.tasks.map(task => task.key));
+    if (stayed) model.diagnostics = model.diagnostics.map(item => {
+      const name = item.severity === 'warning' && item.message.match(/^No task is named “(.+)”\.$/)?.[1];
+      return name && stayed.has(name) ? { ...item, severity: 'info', message: `“${name}” is in ${list}.` } : item;
+    });
     const diagnostics = model.diagnostics.toSorted((a, b) => a.line - b.line || RANK[b.severity] - RANK[a.severity]);
     results.push({ file, format: model.format, tasks: model.tasks.length, people: model.people.length, diagnostics });
   }
@@ -210,12 +238,12 @@ function describe(file, detail) {
 }
 
 // A free name for a new task, from the first words of its title.
-export function freeName(title, model) {
+export function freeName(title, model, used = []) {
   const words = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9\s-]/g, '').split(/[\s-]+/).filter(word => word && !['a', 'an', 'the'].includes(word));
   let base = '';
   for (const word of words) { if (base && (base + word).length > 20) break; base = base ? `${base}-${word}` : word; }
   if (!/^[a-z]/.test(base)) base = base ? `task-${base}` : 'task';
-  const taken = new Set(model.tasks.map(task => task.key));
+  const taken = new Set([...model.tasks.map(task => task.key), ...used]);
   let name = base;
   for (let count = 2; taken.has(name); count++) name = `${base}-${count}`;
   return name;
@@ -288,12 +316,14 @@ async function editFile(command, file, options, args) {
     if (args.under && !under) throw new Refusal(`${file}: no task ${/^\d+$/.test(args.under) ? `on line ${args.under}` : `is named “${args.under.replace(/^\^/, '')}”`}.`);
     const section = args.section === undefined ? null : model.sections.findIndex(item => item.title.trim().toLowerCase() === args.section.trim().toLowerCase());
     if (section === -1) throw new Refusal(`${file}: no section is called “${args.section}”. Sections: ${model.sections.map(item => `“${item.title}”`).join(', ') || 'none'}.`);
-    const name = args.name ?? freeName(args.title, model);
+    const archived = await archivedNames(file, options), old = args.name && archived.get(args.name);
+    if (old) throw new Refusal(`The name “${args.name}” is already used in ${archivePath(file)}, on line ${old.source.line}. Names are not reused.`);
+    const name = args.name ?? freeName(args.title, model, archived.keys());
     const added = await addTask(doc, { title: args.title, name, fields: args.fields, under: under?.id ?? null, section }).catch(error => { throw new Refusal(error.message); });
     result = added.src; target = { line: added.line };
   } else {
     const task = findTask(model, args.ref);
-    if (!task) throw new Refusal(`${file}: no task ${/^\d+$/.test(args.ref) ? `on line ${args.ref}` : `is named “${args.ref.replace(/^\^/, '')}”`}.`);
+    if (!task) throw new Refusal(await missing(file, args.ref, options));
     const steps = command === 'note' ? { changes: [{ kind: 'note', value: args.text }] } : plan(command, model, task, args);
     if (steps.unchanged) return { file, written: false, unchanged: steps.unchanged, task: summary(model, task), removed: [], added: [] };
     result = src;
@@ -308,6 +338,81 @@ async function editFile(command, file, options, args) {
   const task = target.id ? after.tasks.find(item => item.id === target.id) : after.tasks.find(item => item.source?.line === target.line);
   const warnings = after.diagnostics.filter(item => item.line === task.source?.line && item.severity !== 'info');
   return { file, written: !args.dryRun, task: summary(after, task), warnings, ...changedLines(src, result) };
+}
+
+// A new archive's first lines: a title after the list's, and where its tasks came from.
+const archiveHeader = (file, to, model) => `# ${model.title ? `${model.title}: archive` : 'Archive'}\n\nFinished tasks moved from [${path.basename(file)}](${path.relative(path.dirname(to), file).split(path.sep).join('/')}) by \`tasklines archive\`. Their names are not reused there.\n`;
+
+// The latest done: date in a task and its parts, or null if none has one.
+const finishedOn = (model, task) => [task.done, ...model.tasks.filter(item => item.parent === task.id).map(part => finishedOn(model, part))].filter(Boolean).sort().at(-1) ?? null;
+
+// Moves finished tasks to the archive: those named, or every one that can go from a
+// section or the whole list. Writes the archive, then the list, unless dryRun.
+async function archiveFile(file, options, args) {
+  const to = args.to ?? archivePath(file);
+  if (path.resolve(to) === path.resolve(file)) throw new Refusal('The archive must be another file.');
+  if (formatFor(file, options.format) !== 'tasklines') throw new Refusal(`${file}: only Tasklines lists can be archived.`);
+  const loaded = await load(file, options);
+  if (loaded.error) throw new Refusal(`${file}: ${loaded.error}`);
+  const { src, model } = loaded, errors = failing(model, false);
+  if (errors.length && !args.force) throw new Refusal(`${file} has ${errors.length === 1 ? 'an error' : `${errors.length} errors`}, so nothing was archived. Run check, or use --force.`);
+  const stored = await load(to, { ...options, format: 'tasklines' });
+  if (stored.error && stored.error !== 'No such file.') throw new Refusal(`${to}: ${stored.error}`);
+  const archiveSrc = stored.src ?? archiveHeader(file, to, model);
+  const archiveModel = stored.model ?? await buildModel(documentFor(to, archiveSrc, { format: 'tasklines', today: options.today }), { today: options.today });
+  if (failing(archiveModel, false).length && !args.force) throw new Refusal(`${to} has errors, so nothing was archived. Run check on it, or use --force.`);
+  const taken = new Set(archiveModel.tasks.map(task => task.key).filter(Boolean));
+
+  let ids, kept = new Map();
+  if (args.refs.length) {
+    const tasks = [];
+    for (const ref of args.refs) {
+      const task = findTask(model, ref);
+      if (!task) throw new Refusal(await missing(file, ref, options));
+      if (!tasks.includes(task)) tasks.push(task);
+    }
+    ids = tasks.map(task => task.id);
+    const problems = archiveProblems(model, ids, { taken });
+    if (problems.size) throw new Refusal([...problems].map(([id, reasons]) => { const task = model.tasks.find(item => item.id === id); return `“${task.title}” (line ${task.source.line}) cannot be archived: ${reasons.join('; ')}.`; }).join('\n'));
+  } else {
+    const section = args.section === undefined ? null : model.sections.findIndex(item => item.title.trim().toLowerCase() === args.section.trim().toLowerCase());
+    if (section === -1) throw new Refusal(`${file}: no section is called “${args.section}”. Sections: ${model.sections.map(item => `“${item.title}”`).join(', ') || 'none'}.`);
+    // A repeating task comes back, so a sweep passes over it without saying so.
+    const candidates = model.tasks.filter(task => task.parent === null && isFinished(task) && !task.recurrence && (section === null || task.section === section));
+    const dated = args.before ? candidates.filter(task => { const on = finishedOn(model, task); if (!on || on >= args.before) kept.set(task.id, [on ? `it was finished on ${on}` : 'it has no done: date']); return on && on < args.before; }) : candidates;
+    const chosen = archivable(model, dated.map(task => task.id), { taken });
+    ids = chosen.ids;
+    for (const [id, reasons] of chosen.kept) kept.set(id, reasons);
+  }
+  const keptList = [...kept].map(([id, reasons]) => ({ task: summary(model, model.tasks.find(item => item.id === id)), reasons })).sort((a, b) => a.task.line - b.task.line);
+  if (!ids.length) return { file, to, written: false, unchanged: `Nothing ${args.section ? `in “${args.section}” ` : ''}can be archived${args.before ? ` from before ${args.before}` : ''}.`, archived: [], kept: keptList, removed: [], added: [] };
+
+  const outcome = await archiveTasks(documentFor(file, src, options), documentFor(to, archiveSrc, { ...options, format: 'tasklines' }), ids, { today: options.today })
+    .catch(error => { throw new Refusal(error.message); });
+  if (!args.dryRun) {
+    // The archive first: if the list then cannot be written, tasks are in both files, never in neither.
+    if (stored.src === undefined) {
+      const temporary = path.join(path.dirname(to), `.${path.basename(to)}.${process.pid}.tmp`);
+      await fs.writeFile(temporary, outcome.archive);
+      if (await fs.access(to).then(() => true, () => false)) { await fs.rm(temporary); throw new Refusal(`${to} appeared while it was being made. Nothing was written; try again.`); }
+      await fs.rename(temporary, to);
+    } else await write(to, stored.src, outcome.archive);
+    await write(file, src, outcome.list);
+  }
+  const after = await buildModel(documentFor(to, outcome.archive, { ...options, format: 'tasklines' }), { today: options.today });
+  const archived = outcome.placed.map(({ line }) => summary(after, after.tasks.find(task => task.source?.line === line)));
+  return { file, to, written: !args.dryRun, archived, kept: keptList, emptied: outcome.emptied,
+    removed: outcome.removed.map(item => ({ file, ...item })), added: outcome.added.map(item => ({ file: to, ...item })) };
+}
+
+function archiveReport(outcome) {
+  const lines = [];
+  if (outcome.unchanged) lines.push(`${outcome.file}: ${outcome.unchanged} Nothing was changed.`);
+  else if (!outcome.written) lines.push(`${outcome.file}: not written (--dry-run)`, ...outcome.removed.map(item => `- ${item.file}:${item.line}: ${item.text}`), ...outcome.added.map(item => `+ ${item.file}:${item.line}: ${item.text}`));
+  else lines.push(`${outcome.file}: archived ${outcome.archived.length === 1 ? 'one task' : `${outcome.archived.length} tasks`} to ${outcome.to}`, ...outcome.archived.map(item => line(outcome.to, item)));
+  if (outcome.emptied?.length) lines.push(`${outcome.written ? 'Removed' : 'Would remove'} the emptied ${outcome.emptied.length === 1 ? 'heading' : 'headings'} ${outcome.emptied.map(title => `“${title}”`).join(', ')}.`);
+  for (const { task, reasons } of outcome.kept) lines.push(`Kept ${named(task)}: ${reasons.join('; ')}.`);
+  return lines.join('\n');
 }
 
 function editReport(outcome) {
@@ -325,6 +430,7 @@ async function main(argv) {
     who: { type: 'string' }, can: { type: 'string' }, limit: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     file: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' }, force: { type: 'boolean' },
     under: { type: 'string' }, section: { type: 'string' }, name: { type: 'string' },
+    all: { type: 'boolean' }, before: { type: 'string' }, to: { type: 'string' },
     layout: { type: 'string' }, show: { type: 'string' }, view: { type: 'string' }, base: { type: 'string' },
   } });
   if (values.help) { console.log(USAGE); return 0; }
@@ -344,7 +450,12 @@ async function main(argv) {
   if (EDITS.has(command)) {
     const takes = { start: 1, done: 1, cancel: 1, release: 1, note: 2 }[command];
     let file = values.file, args;
-    if (command === 'add') {
+    if (command === 'archive') {
+      const ways = [rest.length > 0, values.section !== undefined, Boolean(values.all)].filter(Boolean).length;
+      if (ways !== 1) throw new UsageError('Say what to archive, one way: tasks by ^name or line number, --section TITLE, or --all. The list is --file FILE.');
+      if (values.before !== undefined && (rest.length || !isDate(values.before))) throw new UsageError(rest.length ? '--before goes with --section or --all.' : 'Before must be a YYYY-MM-DD date.');
+      args = { refs: rest, section: values.section, all: values.all, before: values.before, to: values.to };
+    } else if (command === 'add') {
       const [title, ...fields] = rest;
       if (!title) throw new UsageError('Give the new task’s title, then any fields: add "Write the docs" after:check who:claude');
       if (values.under && values.section) throw new UsageError('Use --under or --section, not both.');
@@ -358,7 +469,9 @@ async function main(argv) {
       args = { ref: rest[0], text: rest[1], who, note: values.note };
     }
     try {
-      const outcome = await editFile(command, file ?? 'TASKS.md', options, { ...args, force: values.force, dryRun: values['dry-run'] });
+      const flags = { ...args, force: values.force, dryRun: values['dry-run'] };
+      if (command === 'archive') { const outcome = await archiveFile(file ?? 'TASKS.md', options, flags); print(outcome, archiveReport(outcome)); return 0; }
+      const outcome = await editFile(command, file ?? 'TASKS.md', options, flags);
       print(outcome, editReport(outcome));
       return 0;
     } catch (error) {
@@ -395,7 +508,7 @@ async function main(argv) {
     return 0;
   }
   const task = findTask(model, target);
-  if (!task) { console.error(`${file}: no task ${/^\d+$/.test(target) ? `on line ${target}` : `is named “${target.replace(/^\^/, '')}”`}.`); return 1; }
+  if (!task) { console.error(await missing(file, target, options)); return 1; }
   const detail = explain(model, task);
   print({ file, today: options.today, task: detail }, describe(file, detail));
   return 0;

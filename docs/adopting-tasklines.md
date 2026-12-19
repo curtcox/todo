@@ -275,7 +275,7 @@ as parts. Add `Task: ^name` to each deviation in `AGENTS.md`.
   for headings like `## L1: Enable deployment` are not the row ID.
 - Names are permanent: keep every old ID, even of finished rows, so commits that
   cite `L19` still find `^L19`. Keep finished rows in their sections; archiving
-  comes later, by whole sections (see
+  comes later, with `tasklines archive` (see
   [Policies](agent-tracking.md#policies)).
 - No secrets anywhere: name the capability (`needs:"npm token"`), not the value.
 - Parts do not inherit `who:` from their parent. Give each owner part its own `who:curt`.

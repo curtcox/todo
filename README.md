@@ -54,6 +54,7 @@ node scripts/tasklines.mjs show some-task
 node scripts/tasklines.mjs link --layout board
 node scripts/tasklines.mjs start some-task --who claude
 node scripts/tasklines.mjs done some-task --note "Merged in abc123"
+node scripts/tasklines.mjs archive --all --before 2026-12-01
 ```
 
 Other repositories install it from GitHub, pinned to a release tag, and run it as `tasklines`
