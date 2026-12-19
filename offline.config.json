@@ -9,8 +9,8 @@
     "icon.svg",
     "manifest.webmanifest",
     "service-worker.js",
-    "vendor/fragment-kit-v0.10.0/src",
-    "vendor/fragment-kit-v0.10.0/vendor",
+    "vendor/fragment-kit-v0.11.0/src",
+    "vendor/fragment-kit-v0.11.0/vendor",
     "vendor/ace@1.45.2"
   ]
 }

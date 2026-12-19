@@ -1,6 +1,6 @@
 import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderScheduler, HashBinStore,
   HashBinPanel, createShareDialog, createQrDialog, OfflineClient, download, element,
-  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel } from '../vendor/fragment-kit-v0.10.0/src/index.js';
+  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel, showFailure } from '../vendor/fragment-kit-v0.11.0/src/index.js';
 import { config, type, urlState, VIEWS } from './config.js';
 import { examples } from './examples.js';
 import { FORMATS, formatOf, detect } from './formats/registry.js';
@@ -16,7 +16,7 @@ import { createEditor } from './editor/index.js';
 const diagnostics = createDiagnosticsCollector();
 // A model provider's sign-in returns here. Its code is taken off the address first.
 let aiCallback = false, aiCallbackError;
-try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.10.0/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
+try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.11.0/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
 let tabs, feedback, ask, asking, lists, listing;
 
 const source = createEditor(document.getElementById('source'), { onInput: () => changed() });
@@ -32,12 +32,12 @@ let savedQR = null, pendingQrSave = false;
 
 function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen();
-  else void workspace.requestFullscreen?.().catch(error => { status.textContent = error.message; });
+  else void workspace.requestFullscreen?.().catch(error => { showFailure(status, error, { doing: 'Opening full screen' }); });
 }
 const shell = createShell({ config, actions: [
   { label: 'Share', id: 'share-open', onClick: () => share.open() },
   { label: 'QR code', id: 'qr-open', onClick: () => qr.open(savedQR?.fingerprint === fingerprint() ? savedQR.href : urlState.build(snapshot()).href) },
-  ...(config.ai ? [{ label: 'Ask AI', id: 'ask-open', extra: true, onClick: () => loadAsk().then(() => ask.open(), error => { status.textContent = error.message; }) }] : []),
+  ...(config.ai ? [{ label: 'Ask AI', id: 'ask-open', extra: true, onClick: () => loadAsk().then(() => ask.open(), error => { showFailure(status, error, { doing: 'Opening Ask AI' }); }) }] : []),
   { label: 'Full screen', id: 'fullscreen-toggle', extra: true, onClick: toggleFullscreen },
 ] });
 // Named lists. Its label says which list is open, so it stays in the bar.
@@ -50,7 +50,7 @@ for (const [label, id, save] of [
   ['Print', 'print', () => window.print()],
   ['Download web page', 'download-html', async () => {
     if (!shown) { status.textContent = 'The list is still being drawn. Please try again.'; return; }
-    try { download(new Blob([await standalonePage(view, shown.model.title ?? 'Todo')], { type: 'text/html' }), 'todo.html'); } catch (error) { status.textContent = error.message; }
+    try { download(new Blob([await standalonePage(view, shown.model.title ?? 'Todo')], { type: 'text/html' }), 'todo.html'); } catch (error) { showFailure(status, error, { doing: 'Downloading the page' }); }
   }],
   ['Download source', 'download-source', doc => downloadSource(doc.src, formatOf(doc.todo.format, doc.src).id)],
   ['Download document', 'download-document', doc => download(new Blob([urlState.documents.serialize(doc)], { type: 'application/json' }), 'todo.json')],
@@ -68,7 +68,10 @@ const scheduler = new RenderScheduler({ delay: 120,
   onResult: ({ doc, model }) => { shown = { doc, model }; source.setFormat(model.format); source.setDiagnostics(model.diagnostics); renderView(model, view, ui); },
   onStatus: (state, detail) => {
     view.setAttribute('aria-busy', String(state === 'waiting' || state === 'rendering'));
-    if (state === 'error') view.replaceChildren(element('p', detail?.message ?? String(detail), { className: 'td-error', role: 'alert' }));
+    if (state === 'error') {
+      const problem = element('p', '', { className: 'td-error', role: 'alert' });
+      view.replaceChildren(problem); showFailure(problem, detail instanceof Error ? detail : new Error(String(detail)), { doing: 'Drawing the list' });
+    }
   } });
 let loadRevision = 0, lastNavigationEvent = location.href;
 function apply(doc, cid) {
@@ -90,7 +93,7 @@ const hashbin = new HashBinPanel({ store, urlState, getSnapshot: snapshot, getFi
     history.replaceState(null, '', href); savedQR = { fingerprint: savedFingerprint, href }; qr.setLink(href);
     if (pendingQrSave) { pendingQrSave = false; hashbin.dialog.close(); qr.open(href); }
   } });
-const library = await openLibrary({ config, type }).catch(error => { status.textContent = error.message; return null; });
+const library = await openLibrary({ config, type }).catch(error => { showFailure(status, error, { doing: 'Opening the library' }); return null; });
 const reopen = doc => { ++loadRevision; hashbin.cancelLoad(); urlState.cancel(); apply(doc); history.replaceState(null, '', urlState.build(doc, { view: currentView() }).href); };
 if (library) libraryPanel = createLibraryPanel({ library, store, urlState, getSnapshot: snapshot, getFingerprint: fingerprint, shell, drafts, onLoad: reopen });
 const share = createShareDialog({ urlState, getSnapshot: snapshot, onSave: () => hashbin.openSave() });
@@ -102,7 +105,7 @@ drafts.mount(shell.drawer.body, doc => { reopen(doc); status.textContent = 'Save
 function changed() {
   lastNavigationEvent = null;
   ++loadRevision; hashbin.cancelLoad(); libraryPanel?.changed();
-  try { current = snapshot(); } catch (error) { status.textContent = error.message; return; }
+  try { current = snapshot(); } catch (error) { showFailure(status, error, { doing: 'Reading the list' }); return; }
   status.textContent = '';
   scheduler.schedule(current); urlState.write(current, { view: currentView() }); lists?.changed(current);
   const saved = drafts.attempt(current, true); shell.draftStatus.textContent = saved ? 'Draft saved on this device' : 'Draft could not be saved';
@@ -118,7 +121,7 @@ async function edit(task, change) {
     const { src } = await editWorker.run('edit', { doc, task, change, today: doc.todo.today ?? localToday() });
     if (!fresh()) throw new Error('The list changed while you were editing it. Please try again.');
     if (src !== doc.src) source.splice(difference(doc.src, src));
-  } catch (error) { renderView(model, view, ui); status.textContent = error.message; }
+  } catch (error) { renderView(model, view, ui); showFailure(status, error, { doing: 'Drawing the list' }); }
 }
 const duePicker = createDuePicker({ onPick: (task, value) => edit(task, { kind: 'due', value }) });
 view.addEventListener('change', event => {
@@ -211,7 +214,7 @@ async function navigate(href = location.href) {
       here.search = incoming.search; here.hash = incoming.hash;
       history.replaceState(null, '', here.href);
     }
-  } catch (error) { if (revision === loadRevision) status.textContent = error.message; }
+  } catch (error) { if (revision === loadRevision) showFailure(status, error, { doing: 'Opening the link' }); }
 }
 
 const panels = [{ label: 'Source', panel: document.getElementById('editor-panel') }, { label: 'Tasks', panel: document.getElementById('preview-panel') }];
@@ -226,7 +229,7 @@ feedback = createFeedbackPanel({
   shell, autoOpenReport: false, onOpenDocument: reopen,
 });
 const repair = element('button', 'Repair offline copy', { type: 'button', id: 'offline-repair' });
-repair.onclick = () => offline.repair().catch(error => { status.textContent = error.message; });
+repair.onclick = () => offline.repair().catch(error => { showFailure(status, error, { doing: 'Repairing the offline copy' }); });
 const update = element('button', 'Update and reload', { type: 'button', id: 'offline-update' }); update.hidden = true;
 update.onclick = () => { drafts.attempt(snapshot()); navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); offline.activateUpdate(); };
 shell.drawer.body.append(repair, update);
@@ -243,7 +246,7 @@ window.addEventListener('hashchange', navigateFromEvent);
 window.addEventListener('popstate', navigateFromEvent);
 if (!aiCallback && !aiCallbackError) await navigate();
 viewsReady = true; recordView(tabs.getView() === 'split' ? -1 : tabs.getView());
-if (aiCallbackError) status.textContent = aiCallbackError.message;
+if (aiCallbackError) showFailure(status, aiCallbackError, { doing: 'Connecting an AI account' });
 document.body.dataset.ready = 'true';
 // The optional AI loads once the list is up, so that it never delays it.
 function loadAsk() {
@@ -269,6 +272,6 @@ function loadLists() {
     lists = created; lists.opened(snapshot());
   }).catch(error => { listing = null; throw error; });
 }
-function openLists(intent) { return loadLists().then(() => lists.open(intent), error => { status.textContent = error.message; }); }
+function openLists(intent) { return loadLists().then(() => lists.open(intent), error => { showFailure(status, error, { doing: 'Opening Lists' }); }); }
 void loadLists().catch(() => {});
-void offline.init().catch(error => { shell.offlineStatus.textContent = error.message; });
+void offline.init().catch(error => { showFailure(shell.offlineStatus, error, { doing: 'Setting up the offline copy' }); });

@@ -1,4 +1,4 @@
-import { createDialog, element, download } from '../vendor/fragment-kit-v0.10.0/src/index.js';
+import { createDialog, element, download, showFailure } from '../vendor/fragment-kit-v0.11.0/src/index.js';
 import { FORMATS, formatLabel, formatOf } from './formats/registry.js';
 // "Convert": rewrites the list in another format, says what is lost, and
 // replaces the source as one undoable edit or saves a file.
@@ -31,7 +31,7 @@ export function createConvertDialog({ worker, getSnapshot, today, onConverted })
         : converted.from === converted.to ? 'The same list, tidied up.' : `${formatLabel(converted.from)} to ${formatLabel(converted.to)}. Every task detail is kept.`;
       for (const loss of converted.losses) losses.append(element('li', loss));
       replace.disabled = save.disabled = false;
-    } catch (error) { if (error?.name !== 'AbortError') note.textContent = `Could not convert: ${error?.message ?? error}`; }
+    } catch (error) { if (error?.name !== 'AbortError') showFailure(note, error, { doing: 'Converting the list' }); }
   }
   target.addEventListener('change', refresh);
   replace.onclick = () => { const done = result; ui.dialog.close(); if (done) onConverted(done); };

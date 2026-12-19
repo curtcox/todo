@@ -1,5 +1,5 @@
-import { createDialog, element } from '../vendor/fragment-kit-v0.10.0/src/index.js';
-import { createAi, createAskPanel, createAiSettings, createSampleChooser } from '../vendor/fragment-kit-v0.10.0/src/ai/index.js';
+import { createDialog, element, showFailure } from '../vendor/fragment-kit-v0.11.0/src/index.js';
+import { createAi, createAskPanel, createAiSettings, createSampleChooser } from '../vendor/fragment-kit-v0.11.0/src/ai/index.js';
 import { renderView } from './render/view.js';
 import { createTodoWorker } from './worker-client.js';
 import { DESCRIBE } from './ai-type.js';
@@ -23,7 +23,7 @@ export async function createAsk({ config, type, examples, urlState, storage, set
       for (const node of box.querySelectorAll('.td-goto, .is-unset')) node.remove();
       for (const node of box.querySelectorAll('button, input')) node.disabled = true;
       summary.textContent = `The proposed list: ${model.tasks.length} task${model.tasks.length === 1 ? '' : 's'}${count ? `, ${count} picture${count === 1 ? '' : 's'} (shown after accepting)` : ''}.`;
-    }).catch(error => { if (error?.name !== 'AbortError') summary.textContent = `The proposal could not be drawn: ${error?.message ?? error}`; });
+    }).catch(error => { if (error?.name !== 'AbortError') showFailure(summary, error, { doing: 'Drawing the proposal' }); });
   };
   const ask = createAskPanel({ ai, type, getSnapshot, getFingerprint, urlState, onApply });
   const chooser = createSampleChooser({ ai, catalog: examples, urlState, container: ask.panel });
