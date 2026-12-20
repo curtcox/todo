@@ -78,3 +78,45 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Ticked by whoever notices the release.
 - [ ] Serve a capability manifest ^manifest after:kit-manifests needs:js
   Clears deviation 7.9.1 in AGENTS.md.
+
+## Architecture
+
+- [ ] Test that every format, view and edit kind is registered everywhere ^registration-test needs:tests
+  Each FORMATS id has a loader, editor, EDIT_KINDS, writer, mode in modes.js, guide and examples; each LAYOUTS entry a renderer and menu option. Only WRITERS and the AI suite are checked now.
+- [ ] Give each format one descriptor module ^format-modules after:registration-test needs:js
+  src/formats/<id>/ exports id, label, mime, parse, edit, write, mode; registry.js gathers them instead of parallel maps in parsers.js, editors.js, convert/index.js, modes.js.
+- [ ] Build field-name lists from TASK_FIELDS ^field-lists after:registration-test needs:js
+  Field names are copied by hand into the FIELD regex (registry.js), highlighting rules (modes.js) and DESCRIBE (ai-type.js).
+- [ ] Build the view menu and view list from one table ^view-table after:registration-test needs:js
+  LAYOUTS in document.js, the LAYOUTS map in render/view.js, the options in index.html and DESCRIBE each list the views; the format menu is already built from FORMATS.
+- [ ] Keep task statuses and their words in one table ^status-table needs:js
+  Status words: STATUS in convert/index.js and merge.js, STATUS and STATE_WORDS in scripts/tasklines.mjs, STATES in render/shared.js; boxes also in markdown/flavors.js.
+- [ ] Make edit kinds a table ^edit-kind-table after:registration-test needs:js
+  A kind is described in a comment, gated in EDIT_KINDS, checked in an if/else in onlyChanged and switched on in each editor. Keep the re-read check as strict as now.
+- [ ] Move format detection next to each format ^detect-per-format after:format-modules needs:js,tests
+  detect() in registry.js is an ordered cascade holding other formats' regexes (ORG, TASKPAPER, OBSIDIAN); make each format's test and the order explicit.
+- [ ] Let each view keep its own focus and scroll on redraw ^view-restore needs:js,tests
+  renderView knows .td-graph, .td-gantt-chart, .td-board and the calendar's data-month to restore focus and scroll; each view should say what it keeps.
+- [ ] Simplify the loss report in compare() ^compare-cleanup needs:js,tests
+  Section headings are checked twice through overlapping conditions (convert/index.js:37-39), and alt is skipped when images differ.
+- [ ] Take the AI's other-format check from format metadata ^ai-validate after:format-modules needs:js
+  validate() in ai-type.js hard-codes ['ical', 'mermaid'] as formats that are plainly different.
+- [ ] Make the command line reuse the app's state helpers ^cli-state after:status-table needs:js
+  scripts/tasklines.mjs re-implements isClosed inline and keeps its own box map, the inverse of ALL_BOXES.
+
+## Architecture checks
+
+- [ ] Survey tools that could have flagged these issues ^check-survey needs:js,docs
+  Candidates: dependency-cruiser or a script (boundaries, DOM-free core), jscpd (copies), ESLint max-len/complexity/no-restricted-imports, knip (unused exports). Write findings in docs/.
+- [ ] Choose which architecture checks to adopt ^check-choice after:check-survey needs:decide who:curt
+  New devDependencies or a hand-written script; which checks fail the build and which only warn.
+- [ ] Check module boundaries ^boundary-check after:check-choice needs:js,tests
+  pipeline, model, analyze, formats, convert and edit stay DOM-free; render/view.js does not reach into individual views; only registry modules list formats.
+- [ ] Check that shared names are spelled only where they are owned ^owner-check after:check-choice needs:js,tests
+  Format ids, view names, field names and status words appear as literals only in the module that owns them, with an allowlist for docs, examples and tests.
+- [ ] Detect copied code ^copy-check after:check-choice needs:js
+  Would have flagged repeated status tables and the CLI's copies of app logic.
+- [ ] Limit line length and branching ^size-check after:check-choice needs:js
+  86 lines in src/ run over 200 characters, so one-line special cases are easy to miss in review.
+- [ ] Run the architecture checks in npm run check, CI and release ^check-ci after:boundary-check,owner-check,copy-check,size-check needs:js
+  Add to npm run check, and confirm the shared test workflow (test.yml @v4) runs it; deploy.yml needs test, so a failure there blocks deploy.
