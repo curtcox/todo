@@ -1,9 +1,9 @@
 # Todo
 
-Buildless static ES-module app on Fragment Kit v0.12.0, vendored
+Buildless static ES-module app on Fragment Kit v0.12.1, vendored
 `--without-browser-engine`. Read PLAN.md for scope and phases, README.md for commands.
 Follow the [256t principles](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md)
-and `vendor/fragment-kit-v0.12.0/docs/contracts.md`.
+and `vendor/fragment-kit-v0.12.1/docs/contracts.md`.
 
 - `src/app.js` wires the kit shell, URL state, views, sharing, HashBin, library.
 - `src/document.js` is the document schema: `{ src, todo: { format, layout, show, today, weekStart } }`.

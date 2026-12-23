@@ -3,7 +3,7 @@ import { getSource, setSource } from './editor.js';
 
 // Named lists against the kit's fake devicebasedauth.org frame and fake HashBin
 // (lists-server.mjs). Nothing here reaches a real service.
-const HOST = 'localhost:4182', FRAME = `http://${HOST}/vendor/fragment-kit-v0.12.0/testing/fixtures/fake-dba/frame/v1/`;
+const HOST = 'localhost:4182', FRAME = `http://${HOST}/vendor/fragment-kit-v0.12.1/testing/fixtures/fake-dba/frame/v1/`;
 const list = (...items) => ['# Groceries', '', ...items.map(item => item.startsWith('- ') ? item : `- [ ] ${item}`)].join('\n') + '\n';
 const BASE = list('Milk', 'Eggs', 'Bread');
 const fake = page => page.frames().find(frame => frame.url() === FRAME);
@@ -41,7 +41,7 @@ async function create(page, info, text = BASE) {
 }
 /** Another device, or another account called `by`, saves `src`. */
 const elsewhere = async (page, src, by = null) => {
-  const { cid, text } = await page.evaluate(async src => { const { computeCID } = await import('./vendor/fragment-kit-v0.12.0/src/index.js'); const { urlState, type } = await import('./src/config.js'); const text = urlState.documents.serialize(type.normalize({ src })); return { cid: await computeCID(text), text }; }, src);
+  const { cid, text } = await page.evaluate(async src => { const { computeCID } = await import('./vendor/fragment-kit-v0.12.1/src/index.js'); const { urlState, type } = await import('./src/config.js'); const text = urlState.documents.serialize(type.normalize({ src })); return { cid: await computeCID(text), text }; }, src);
   await fake(page).evaluate(({ cid, text, by }) => { const bin = window.fakeServices['hashbin.org']; bin.content.set(cid, { data: new TextEncoder().encode(text), months: 1 }); bin.move('groceries', cid, by); }, { cid, text, by });
 };
 const kept = page => fake(page).evaluate(() => { const bin = window.fakeServices['hashbin.org']; return JSON.parse(new TextDecoder().decode(bin.content.get(bin.aliases.get('groceries').cid).data)).src; });

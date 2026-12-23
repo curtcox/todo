@@ -1,6 +1,6 @@
 import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderScheduler, HashBinStore,
   HashBinPanel, createShareDialog, createQrDialog, OfflineClient, download, element,
-  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel, showFailure, recordStep } from '../vendor/fragment-kit-v0.12.0/src/index.js';
+  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel, showFailure, recordStep } from '../vendor/fragment-kit-v0.12.1/src/index.js';
 import { config, type, urlState, VIEWS } from './config.js';
 import { examples } from './examples.js';
 import { FORMATS, formatOf, detect } from './formats/registry.js';
@@ -16,7 +16,7 @@ import { createEditor } from './editor/index.js';
 const diagnostics = createDiagnosticsCollector();
 // A model provider's sign-in returns here. Its code is taken off the address first.
 let aiCallback = false, aiCallbackError;
-try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.12.0/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
+try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.12.1/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
 let tabs, feedback, ask, asking, lists, listing;
 
 const source = createEditor(document.getElementById('source'), { onInput: () => changed() });

@@ -1,4 +1,4 @@
-import { createDialog, element, download, showFailure } from '../vendor/fragment-kit-v0.12.0/src/index.js';
+import { createDialog, element, download, showFailure } from '../vendor/fragment-kit-v0.12.1/src/index.js';
 import { FORMATS, formatLabel, formatOf } from './formats/registry.js';
 // "Convert": rewrites the list in another format, says what is lost, and
 // replaces the source as one undoable edit or saves a file.

@@ -1,5 +1,5 @@
 import { parseDocument } from './pipeline.js';
-import { mergeDocuments } from '../vendor/fragment-kit-v0.12.0/src/core/merge.js';
+import { mergeDocuments } from '../vendor/fragment-kit-v0.12.1/src/core/merge.js';
 import { resolveFormat } from './formats/registry.js';
 // Combines two versions of a list that were both made from `base`. DOM-free.
 // The text is merged line by line, then read again as tasks: the result is used

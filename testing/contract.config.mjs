@@ -2,7 +2,7 @@
 import { getSource, setSource } from '../tests/browser/editor.js';
 export default {
   ready: 'body[data-ready="true"]', editor: '#source', status: '#app-status', draftKey: 'todo:document',
-  kitURL: './vendor/fragment-kit-v0.12.0/src/index.js', example: 'gfm-basic', tabs: ['Source', 'Tasks'], cachePrefix: 'todo-',
+  kitURL: './vendor/fragment-kit-v0.12.1/src/index.js', example: 'gfm-basic', tabs: ['Source', 'Tasks'], cachePrefix: 'todo-',
   offlineAsset: 'src/app.js',
   configureHashBin: async (context, clientId) => {
     await context.route('**/src/app-config.js', async route => {

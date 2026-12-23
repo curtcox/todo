@@ -3,7 +3,7 @@
 Todo lists you write as text and share as links. A buildless, single-page
 editor; the whole list travels in its link. Built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
-v0.12.0.
+v0.12.1.
 
 **Live: <https://curtcox.github.io/todo/>**. [Examples](https://curtcox.github.io/todo/gallery.html).
 See [the plan](PLAN.md).
