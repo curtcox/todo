@@ -3,7 +3,7 @@
 Todo lists you write as text and share as links. A buildless, single-page
 editor; the whole list travels in its link. Built on
 [Fragment Kit](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments)
-v0.11.0.
+v0.12.0.
 
 **Live: <https://curtcox.github.io/todo/>**. [Examples](https://curtcox.github.io/todo/gallery.html).
 See [the plan](PLAN.md).
@@ -13,8 +13,8 @@ See [the plan](PLAN.md).
   iCalendar and Mermaid, and converting between them
 - [Named lists](docs/named-lists.md): save `/groceries` on one device, load it on
   another, and share it with people; changes made in two places are combined
-- **Report this problem** beside an error opens a bug report with the error filled in;
-  nothing is sent until you choose how
+- [Reporting a problem](docs/problem-reports.md): from the menu or beside an error, signed in or
+  not; nothing is sent until you have seen it and choose to send it
 - [Asking an AI](docs/ai.md): optional, with your own chat or account
 - [Links](docs/url-format.md): what a link contains
 - [Tracking agent work](docs/agent-tracking.md): an evaluation of Tasklines files

@@ -1,8 +1,8 @@
 // Serves the app for tests/browser/lists.spec.js on 127.0.0.1:4182, set up to use the kit's fake
 // devicebasedauth.org frame from the same server's other address (localhost). Test fixture only.
 import http from 'node:http';
-import { serve } from '../../vendor/fragment-kit-v0.11.0/tools/serve.mjs';
-const FRAME = 'http://localhost:4182/vendor/fragment-kit-v0.11.0/testing/fixtures/fake-dba/frame/v1/';
+import { serve } from '../../vendor/fragment-kit-v0.12.0/tools/serve.mjs';
+const FRAME = 'http://localhost:4182/vendor/fragment-kit-v0.12.0/testing/fixtures/fake-dba/frame/v1/';
 const CHANGES = {
   '/': [['frame-src https://devicebasedauth.org', 'frame-src http://localhost:4182']],
   '/src/app-config.js': [['https://devicebasedauth.org/frame/v1.6/', FRAME], [/("https:\/\/curtcox\.github\.io\/todo\/": \{\s*"dba": true)/, '"http://127.0.0.1:4182/": {},$1']],

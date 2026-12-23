@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { parseSuite, validateReferences } from '../../vendor/fragment-kit-v0.11.0/src/ai/index.js';
-import { applyOutput, validateDocument } from '../../vendor/fragment-kit-v0.11.0/src/ai/change/apply.js';
-import { changePrompt } from '../../vendor/fragment-kit-v0.11.0/src/ai/prompts.js';
+import { parseSuite, validateReferences } from '../../vendor/fragment-kit-v0.12.0/src/ai/index.js';
+import { applyOutput, validateDocument } from '../../vendor/fragment-kit-v0.12.0/src/ai/change/apply.js';
+import { changePrompt } from '../../vendor/fragment-kit-v0.12.0/src/ai/prompts.js';
 import { type } from '../../src/config.js';
 import { examples } from '../../src/examples.js';
 import { FORMATS } from '../../src/formats/registry.js';

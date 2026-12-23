@@ -1,6 +1,6 @@
 import { createShell, mountMobileTabs, createStorage, LocalDrafts, RenderScheduler, HashBinStore,
   HashBinPanel, createShareDialog, createQrDialog, OfflineClient, download, element,
-  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel, showFailure } from '../vendor/fragment-kit-v0.11.0/src/index.js';
+  openLibrary, createLibraryPanel, createDiagnosticsCollector, createFeedbackPanel, showFailure, recordStep } from '../vendor/fragment-kit-v0.12.0/src/index.js';
 import { config, type, urlState, VIEWS } from './config.js';
 import { examples } from './examples.js';
 import { FORMATS, formatOf, detect } from './formats/registry.js';
@@ -16,7 +16,7 @@ import { createEditor } from './editor/index.js';
 const diagnostics = createDiagnosticsCollector();
 // A model provider's sign-in returns here. Its code is taken off the address first.
 let aiCallback = false, aiCallbackError;
-try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.11.0/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
+try { if (new URLSearchParams(location.search).has('code') || new URLSearchParams(location.search).has('error')) aiCallback = (await import('../vendor/fragment-kit-v0.12.0/src/ai/index.js')).handleAiCallback(); } catch (error) { aiCallbackError = error; }
 let tabs, feedback, ask, asking, lists, listing;
 
 const source = createEditor(document.getElementById('source'), { onInput: () => changed() });
@@ -121,6 +121,7 @@ async function edit(task, change) {
     const { src } = await editWorker.run('edit', { doc, task, change, today: doc.todo.today ?? localToday() });
     if (!fresh()) throw new Error('The list changed while you were editing it. Please try again.');
     if (src !== doc.src) source.splice(difference(doc.src, src));
+    recordStep('edited a task', { kind: change.kind, format: model.format });
   } catch (error) { renderView(model, view, ui); showFailure(status, error, { doing: 'Drawing the list' }); }
 }
 const duePicker = createDuePicker({ onPick: (task, value) => edit(task, { kind: 'due', value }) });
@@ -203,6 +204,7 @@ async function navigate(href = location.href) {
     } else doc = intent.doc ?? examples[0].document;
     if (revision !== loadRevision) return;
     apply(doc, intent.kind === 'cid' ? intent.cid : null);
+    recordStep('opened a list', { from: intent.kind, format: doc.todo.format });
     if (intent.view) showView(intent.view);
     if (intent.kind === 'cid') void libraryPanel?.opened(doc, { kind: 'cid', source: intent.cid });
     else if (intent.doc) void libraryPanel?.opened(doc, { kind: 'link' });

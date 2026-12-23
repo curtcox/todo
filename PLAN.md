@@ -39,7 +39,7 @@ apps, and reminders that fire.
 ## 2. Starting point: the calendar app
 
 [calendar](https://github.com/curtcox/calendar) already does most of this for
-calendar formats, on Fragment Kit v0.11.0: several text formats feed one model,
+calendar formats, on Fragment Kit v0.12.0: several text formats feed one model,
 which feeds several views, with image marks, conversion with loss reports, Ace
 modes, a gallery and CI. It is a closer match than Sheets, so Todo starts from
 its structure.
@@ -243,7 +243,7 @@ larger when clicked. Offline copies do not include them.
 
 ## 8. Fragment Kit features
 
-Pinned at **v0.11.0**.
+Pinned at **v0.12.0**.
 
 - **URL:** `#v1.` state, CID links, `?example=`, drafts never override a link.
 - **Screens:** full-screen text, full-screen rendered, split, full-screen

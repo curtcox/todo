@@ -1,6 +1,6 @@
-import { createServices } from '../vendor/fragment-kit-v0.11.0/src/connect/index.js';
-import { createNamedDocuments, createNamedPanel } from '../vendor/fragment-kit-v0.11.0/src/named/index.js';
-import { createDialog, createStorage } from '../vendor/fragment-kit-v0.11.0/src/index.js';
+import { createServices } from '../vendor/fragment-kit-v0.12.0/src/connect/index.js';
+import { createNamedDocuments, createNamedPanel } from '../vendor/fragment-kit-v0.12.0/src/named/index.js';
+import { createDialog, createStorage } from '../vendor/fragment-kit-v0.12.0/src/index.js';
 import { createTodoWorker } from './worker-client.js';
 // Named lists (/groceries): saved and loaded by name, from any device, and by the
 // people invited. Creating this contacts nothing; every request follows a click.
