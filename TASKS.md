@@ -120,3 +120,10 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   86 lines in src/ run over 200 characters, so one-line special cases are easy to miss in review.
 - [ ] Run the architecture checks in npm run check, CI and release ^check-ci after:boundary-check,owner-check,copy-check,size-check needs:js
   Add to npm run check, and confirm the shared test workflow (test.yml @v4) runs it; deploy.yml needs test, so a failure there blocks deploy.
+
+## Diagnostics
+
+- [ ] Fragment Kit releases "Report a problem" (its ^diag-kit) ^diag-ready who:fragmentkit #external
+- [ ] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready
+  Owner decisions 2026-12-22. An app sends a log only when the person agrees: they press "Report a problem", or accept the offer made after an error. They see exactly what will be sent first. Tokens, keys and message contents are always removed. Reports are encrypted on the sender's device; only the topic's owner, and agents the owner gives a read-only key, can read them. Everyone can report, signed in or not. An unpaid user can send 5 reports an hour and 20 a day from one device; a report sent in parts counts once.
+  Take it from the pinned Fragment Kit release, set this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Leave out task text. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
