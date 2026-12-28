@@ -14,7 +14,7 @@ const BASIC = ['status:done', 'status:open', 'due'];
 const kinds = (...more) => new Set([...BASIC, ...more]);
 // Only Tasklines renews repeating tasks: its every: describes, and nothing else
 // happens on completion. Obsidian's Tasks plugin, for one, adds a new line instead.
-export const EDIT_KINDS = { tasklines: kinds('status:active', 'status:cancelled', 'who', 'note', 'renew'), gfm: kinds('who', 'note'), obsidian: kinds('status:active', 'status:cancelled', 'who', 'note'),
+export const EDIT_KINDS = { tasklines: kinds('status:active', 'status:cancelled', 'start', 'after', 'who', 'note', 'renew'), gfm: kinds('who', 'note'), obsidian: kinds('status:active', 'status:cancelled', 'who', 'note'),
   todotxt: kinds(), org: kinds(), taskpaper: kinds(), xit: kinds(), ical: kinds(), mermaid: kinds() };
 // Format id → (src, model, spec) → { edit, line, section }: adds a task. Only Tasklines so far.
 export const ADDERS = { tasklines: addMarkdownTask };

@@ -381,9 +381,9 @@ its edits are read back and refused if anything else would change.
 2. Before working on a listed task, claim it: `tl start REF --who claude`. Commit
    the claim on its own.
 3. Add a note for the next session only when there is something it needs:
-   `tl note REF "…"`, one line.
-4. Finish with evidence, in the commit with the work: `tl done REF --note "…"`.
-   Or give it back with a reason: `tl release REF --who claude --note "…"`. Name
+   `tl note REF '…'`, one line.
+4. Finish with evidence, in the commit with the work: `tl done REF --note '…'`.
+   Or give it back with a reason: `tl release REF --who claude --note '…'`. Name
    the task's `^id` in the commit message.
 5. New work found along the way: `tl add "Title" [fields]`, with `after:` or
    `needs:` if it waits on something. Don't start it unless asked.
@@ -391,6 +391,10 @@ its edits are read back and refused if anything else would change.
 - Never tick a task assigned to someone else, or tagged `#external`; add a note
   instead. Tasks needing secrets, dashboards, payment or legal decisions are
   `who:curt`: prepare what can be prepared in code, then say what is left.
+- When the owner answers a decision task in a session, tick it and quote the answer. "Not
+  now" is an answer too: give the task a `start:` date, or `after:` what it waits for.
+- `[/]` means someone is working on it now. When work stops, release it and say what is left.
+- Put notes in single quotes, or the shell replaces `$` and backquotes.
 - Never use `--force` to get past a refusal without saying why in a note.
 - Steps within one session stay in the session's own todo list, not here.
 - Never put secrets in the list. Name what is needed: `needs:"npm token"`.

@@ -196,8 +196,8 @@ These need no code. They belong in the project's `AGENTS.md`.
 1. Pull, then list what you can work on: `next --who claude`. Use `show` on
    a task before starting it.
 2. Claim one with `start REF --who claude`, and commit the claim.
-3. Work. Record in notes only what the next session needs: `note REF "…"`.
-4. Tick with evidence (`done REF --note "…"`), or release with a note
+3. Work. Record in notes only what the next session needs: `note REF '…'`.
+4. Tick with evidence (`done REF --note '…'`), or release with a note
    (`release REF --who claude --note "…"`). Commit with the task's `^id` in the
    message.
 5. If you find new work, `add` it, with `after:` or `needs:` if it waits on
@@ -553,6 +553,17 @@ TASKS.md:13: [x] Warn on near-miss fields who:claude (part of ^check)
 $ node scripts/tasklines.mjs start next --who claude
 “Add next and show” is held up: it waits for ^check “Add a check command” (line 11, active). Use --force to do it anyway.
 ```
+
+`defer REF` puts a task off, and releases it if it was in progress: `--until DATE` sets its
+`start:`, `--after NAME` makes it wait for another task in the list. It refuses a date that has
+passed and a task that is finished.
+
+#### Checking and planning across repositories
+
+*Built.* `audit` finds tasks whose state or words mislead, and `agenda --who NAME` ranks one
+person's work by how much it holds up. Both take files or folders; a folder without a
+`TASKS.md` stands for the repositories in it. What they look for, and why, is in
+[Problems in task lists](task-problems.md).
 
 ### 5. A `ref:` field (proposed)
 

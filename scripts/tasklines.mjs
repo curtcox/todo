@@ -10,6 +10,13 @@
 //                            REF is a task's name (^id) or a line number
 //   link [--layout l] [--show s] [--view v] [--base URL] FILE
 //                            a link that opens the list in Todo, as the app makes it
+//   audit [--all] [--fix] [FILE|FOLDER…]
+//                            tasks whose state or words mislead (see docs/task-problems.md).
+//                            A folder is its TASKS.md, or its subfolders' ones. --fix ticks
+//                            outside tasks whose task in the other list is finished
+//   agenda --who name [FILE|FOLDER…]
+//                            what one person can do across lists, by kind, what holds
+//                            up the most first
 // Edits, each made through src/edit/, which reads the result back and refuses an
 // edit that changes anything but what was asked. An edit that adds errors is refused
 // too, and the file is written only if it has not changed since it was read:
@@ -18,6 +25,8 @@
 //   cancel REF FILE                 mark cancelled
 //   release REF FILE [--who name]   back to open, and unassign
 //   note REF TEXT FILE              add a line to its notes
+//   defer REF FILE (--until DATE | --after NAME)
+//                                   put off: a start: date, or a task to wait for
 //   add TITLE [FIELD…] [--under REF | --section TITLE] [--name id]
 //   archive REF… | --section TITLE | --all [--before DATE] [--to FILE]
 //                                   move finished tasks to FILE-done.md (see src/edit/archive.js)
@@ -30,7 +39,8 @@
 import fs from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
+import { execFile } from 'node:child_process';
+import { parseArgs, promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { buildModel } from '../src/pipeline.js';
 import { editDocument, addTask } from '../src/edit/index.js';
@@ -40,6 +50,8 @@ import { normalize, LAYOUTS, SHOW } from '../src/document.js';
 import { FORMAT_IDS } from '../src/formats/registry.js';
 import { isDate, localToday, addDays } from '../src/model/dates.js';
 import { isFinished } from '../src/model/task.js';
+import { audit, RULES } from '../src/audit/index.js';
+import { agenda, KINDS } from '../src/audit/agenda.js';
 import { interval } from '../src/convert/shared.js';
 
 // Installed from GitHub (see docs/agent-tracking.md), this runs as `tasklines`.
@@ -50,20 +62,23 @@ const USAGE = `Usage: ${SELF} <command> [options] [FILE]
   show REF FILE                                   one task, by ^name or line number
   link [--layout l] [--show s] [--view v] [--base URL] FILE
                                                   a link that opens the list in Todo
+  audit [--all] [--fix] [FILE|FOLDER…]            tasks whose state or words mislead
+  agenda --who name [--limit n] [FILE|FOLDER…]    one person's work across lists
   start REF FILE [--who name]                     mark in progress, and assign
   done REF FILE                                   tick, with today's date
   cancel REF FILE                                 mark cancelled
   release REF FILE [--who name]                   back to open, and unassign
   note REF TEXT FILE                              add a line to a task's notes
+  defer REF FILE (--until DATE | --after NAME)    put off, until a date or a task
   add TITLE [FIELD…] [--under REF | --section TITLE] [--name id]
   archive REF… | --section TITLE | --all [--before DATE] [--to FILE]
                                                   move finished tasks to FILE-done.md
-start, done, cancel and release take --note TEXT. Edits take --dry-run and --force.
+start, done, cancel, release and defer take --note TEXT, best in single quotes. Edits take --dry-run and --force.
 Options for all: --json, --format id, --today YYYY-MM-DD, --file FILE.
 FILE defaults to TASKS.md.`;
 const RANK = { error: 2, warning: 1, info: 0 };
 class UsageError extends Error {}
-const EDITS = new Set(['start', 'done', 'cancel', 'release', 'note', 'add', 'archive']);
+const EDITS = new Set(['start', 'done', 'cancel', 'release', 'defer', 'note', 'add', 'archive']);
 
 // Markdown files are read as Tasklines, since any Markdown checklist is one; others are detected.
 const formatFor = (file, format) => format ?? (/\.(?:md|markdown)$/i.test(file) ? 'tasklines' : 'auto');
@@ -253,7 +268,7 @@ class Refusal extends Error {}
 const STATE_WORDS = { done: 'done', cancelled: 'cancelled', later: 'not started yet', blocked: 'held up', active: 'in progress', ready: 'ready' };
 // What to change for each command, after checking the edit makes sense.
 // Returns { changes } or { unchanged: reason }.
-function plan(command, model, task, { who, note, force }) {
+function plan(command, model, task, { who, note, force, until, after }) {
   const reasons = () => explain(model, task).blockers.map(item => item.reason).join('; ');
   const check = (bad, message) => { if (bad && !force) throw new Refusal(`${message} Use --force to do it anyway.`); };
   const others = task.assignees.filter(name => name !== who);
@@ -277,6 +292,19 @@ function plan(command, model, task, { who, note, force }) {
     check(task.status !== 'active', `“${task.title}” is not in progress; it is ${STATE_WORDS[task.state]}.`);
     if (task.status === 'active') changes.push({ kind: 'status', value: 'open' });
     if (who && task.assignees.includes(who)) changes.push({ kind: 'who', value: others });
+  }
+  if (command === 'defer') {
+    check(task.state === 'done' || task.state === 'cancelled', `“${task.title}” is already ${task.state}.`);
+    if (until && until <= model.today) throw new Refusal(`${until} is not in the future.`);
+    // Put off, so nobody is working on it.
+    if (task.status === 'active') changes.push({ kind: 'status', value: 'open' });
+    if (until && task.start !== until) changes.push({ kind: 'start', value: until });
+    if (after) {
+      const other = model.tasks.find(item => item.key === after);
+      if (other && isFinished(other)) throw new Refusal(`“${other.title}” is already ${other.status}, so nothing would wait for it.`);
+      if (!other || !task.dependsOn.some(item => item.id === other.id)) changes.push({ kind: 'after', value: after });
+    }
+    if (!changes.length) return { unchanged: `“${task.title}” is already put off.` };
   }
   if (note) changes.push({ kind: 'note', value: note });
   if (!changes.length && command === 'done' && task.recurrence) return { unchanged: `“${task.title}” repeats, and was already done today.` };
@@ -429,6 +457,7 @@ async function main(argv) {
     strict: { type: 'boolean' }, json: { type: 'boolean' }, format: { type: 'string' }, today: { type: 'string' },
     who: { type: 'string' }, can: { type: 'string' }, limit: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     file: { type: 'string' }, note: { type: 'string' }, 'dry-run': { type: 'boolean' }, force: { type: 'boolean' },
+    until: { type: 'string' }, after: { type: 'string' }, fix: { type: 'boolean' },
     under: { type: 'string' }, section: { type: 'string' }, name: { type: 'string' },
     all: { type: 'boolean' }, before: { type: 'string' }, to: { type: 'string' },
     layout: { type: 'string' }, show: { type: 'string' }, view: { type: 'string' }, base: { type: 'string' },
@@ -448,7 +477,7 @@ async function main(argv) {
   const who = values.who?.replace(/^@/, '') ?? null;
   if (who !== null && !new RegExp(`^${NAME}$`).test(who)) throw new UsageError(`“${values.who}” is not a name: it starts with a letter and has letters, digits, _ and -.`);
   if (EDITS.has(command)) {
-    const takes = { start: 1, done: 1, cancel: 1, release: 1, note: 2 }[command];
+    const takes = { start: 1, done: 1, cancel: 1, release: 1, defer: 1, note: 2 }[command];
     let file = values.file, args;
     if (command === 'archive') {
       const ways = [rest.length > 0, values.section !== undefined, Boolean(values.all)].filter(Boolean).length;
@@ -466,7 +495,10 @@ async function main(argv) {
       if (rest.length > takes + 1 || (rest.length === takes + 1 && file)) throw new UsageError(`${command} edits one file.`);
       file ??= rest[takes];
       if (values.note !== undefined && command === 'note') throw new UsageError('note takes its text as an argument, not --note.');
-      args = { ref: rest[0], text: rest[1], who, note: values.note };
+      const after = values.after?.replace(/^\^/, '');
+      if (command === 'defer' && Boolean(values.until) === Boolean(after)) throw new UsageError('Say until when, one way: --until DATE or --after NAME.');
+      if (values.until && !isDate(values.until)) throw new UsageError('Until must be a YYYY-MM-DD date.');
+      args = { ref: rest[0], text: rest[1], who, note: values.note, until: values.until, after };
     }
     try {
       const flags = { ...args, force: values.force, dryRun: values['dry-run'] };
@@ -491,6 +523,28 @@ async function main(argv) {
     print(outcome, outcome.href);
     return 0;
   }
+  if (command === 'audit' || command === 'agenda') {
+    if (command === 'agenda' && !who) throw new UsageError('Say whose work to list: agenda --who curt ..');
+    const { lists, errors } = await gather(values.file ? [values.file, ...rest] : rest.length ? rest : ['TASKS.md'], options);
+    for (const message of errors) console.error(message);
+    if (command === 'agenda') {
+      const items = agenda(lists, who), limit = Number(values.limit ?? 10);
+      print({ today: options.today, who, lists: lists.length, tasks: items }, agendaReport(items, who, lists.length, limit));
+      return errors.length ? 1 : 0;
+    }
+    let found = audit(lists, { all: values.all });
+    const fixed = [];
+    if (values.fix) {
+      for (const item of found.filter(entry => entry.upstream)) {
+        const { dir, name, done } = item.upstream;
+        try { await editFile('done', item.file, options, { ref: String(item.name ?? item.line), who, note: `Finished in ${dir} as ^${name}${done ? ` on ${done}` : ''} (tasklines audit --fix)`, dryRun: values['dry-run'] }); fixed.push(item); }
+        catch (error) { if (!(error instanceof Refusal)) throw error; console.error(error.message); }
+      }
+      found = found.filter(item => !fixed.includes(item));
+    }
+    print({ today: options.today, lists: lists.length, fixed, found }, auditReport(found, fixed, lists.length, values['dry-run']));
+    return errors.length || found.some(item => item.level === 'wrong') ? 1 : 0;
+  }
   if (command !== 'next' && command !== 'show') throw new UsageError(USAGE);
   const positional = command === 'show' ? rest : [null, ...rest];
   if (values.file) { if (positional.length > 1 + (command === 'show' ? 1 : 0)) throw new UsageError(`${command} reads one file.`); positional[1] = values.file; }
@@ -512,6 +566,64 @@ async function main(argv) {
   const detail = explain(model, task);
   print({ file, today: options.today, task: detail }, describe(file, detail));
   return 0;
+}
+
+// The lists that files and folders name. A folder is its own TASKS.md or, without one,
+// that of each folder in it. Each comes with the names in its archives: TASKS-done.md
+// and any done/*.md.
+async function gather(places, options) {
+  const files = [], errors = [], lists = [];
+  const there = file => fs.access(file).then(() => true, () => false);
+  for (const place of places) {
+    if (!(await fs.stat(place).catch(() => null))?.isDirectory()) { files.push(place); continue; }
+    if (await there(path.join(place, 'TASKS.md'))) { files.push(path.join(place, 'TASKS.md')); continue; }
+    const inside = [];
+    for (const entry of (await fs.readdir(place)).sort()) if (await there(path.join(place, entry, 'TASKS.md'))) inside.push(path.join(place, entry, 'TASKS.md'));
+    if (!inside.length) errors.push(`${place}: error: No TASKS.md here or in its folders.`);
+    files.push(...inside);
+  }
+  for (const file of new Set(files)) {
+    const { error, model } = await load(file, options);
+    if (error) { errors.push(`${file}: error: ${error}`); continue; }
+    const folder = path.dirname(path.resolve(file)), archived = await archivedNames(file, options);
+    for (const entry of await fs.readdir(path.join(folder, 'done')).catch(() => [])) if (/\.md$/i.test(entry)) {
+      const old = await load(path.join(folder, 'done', entry), { ...options, format: 'tasklines' });
+      for (const task of old.model?.tasks ?? []) if (task.key && !archived.has(task.key)) archived.set(task.key, task);
+    }
+    lists.push({ dir: path.basename(folder), file, model, archived, ages: await lineAges(folder, path.basename(file)) });
+  }
+  return { lists, errors };
+}
+
+// How many days ago each line last changed, from git, or null outside a repository.
+async function lineAges(folder, name) {
+  const { stdout } = await promisify(execFile)('git', ['blame', '--line-porcelain', '--', name], { cwd: folder, maxBuffer: 1 << 28 }).catch(() => ({ stdout: '' }));
+  const times = [...stdout.matchAll(/^author-time (\d+)$/gm)].map(match => Number(match[1]) * 1000);
+  return times.length ? new Map(times.map((time, at) => [at + 1, Math.max(0, Math.floor((Date.now() - time) / 864e5))])) : null;
+}
+
+const labelOf = item => item.name ? `^${item.name}` : `“${item.title}”`;
+function auditReport(found, fixed, count, dryRun) {
+  const lines = fixed.map(item => `${item.file}:${item.line}: ${dryRun ? 'would tick' : 'ticked'} ${labelOf(item)}: ^${item.upstream.name} is finished in ${item.upstream.dir}`);
+  for (const item of found) lines.push(`${item.file}:${item.line}: ${item.rule}: ${labelOf(item)} ${item.message}`);
+  const counts = Object.keys(RULES).map(rule => [rule, found.filter(item => item.rule === rule).length]).filter(([, n]) => n);
+  lines.push(`${count === 1 ? 'One list' : `${count} lists`}: ${counts.length ? counts.map(([rule, n]) => `${n} ${rule}`).join(', ') : 'nothing found'}.`);
+  return lines.join('\n');
+}
+
+function agendaReport(items, who, count, limit) {
+  const lines = [`# What ${who} can do now`, '', `${items.length === 1 ? 'One task' : `${items.length} tasks`} in ${count === 1 ? 'one list' : `${count} lists`}. Those that hold up the most other work come first.`];
+  for (const [kind, title] of Object.entries(KINDS)) {
+    const group = items.filter(item => item.kind === kind), shown = limit > 0 ? group.slice(0, limit) : group;
+    if (!group.length) continue;
+    lines.push('', `## ${title} (${group.length})`, '');
+    for (const item of shown) {
+      const notes = [item.frees && `frees ${item.frees}${item.dirs.length ? `, also in ${item.dirs.join(', ')}` : ''}`, item.due && `due ${item.due}`].filter(Boolean);
+      lines.push(`- ${item.dir} ${item.name ? `^${item.name}` : `line ${item.line}`}: ${item.title}${item.parent ? ` (part of “${item.parent}”)` : ''}${notes.length ? ` [${notes.join('; ')}]` : ''}`);
+    }
+    if (group.length > shown.length) lines.push(`- …and ${group.length - shown.length} more (--limit 0 shows all)`);
+  }
+  return lines.join('\n');
 }
 
 function report({ results }) {

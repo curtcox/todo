@@ -19,6 +19,7 @@
     "vendor/fragment-kit-v*/LICENSE",
     "docs/formats/tasklines.md",
     "docs/agent-tracking.md",
+    "docs/task-problems.md",
     "docs/adopting-tasklines.md"
   ],
   "scripts": {

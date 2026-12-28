@@ -4,6 +4,8 @@ import { formatLabel } from '../formats/registry.js';
 // Quick edits. change is one of
 //   { kind: 'status', value: 'done' | 'open' | 'active' | 'cancelled' }
 //   { kind: 'due', value: date | null }
+//   { kind: 'start', value: date | null }
+//   { kind: 'after', value: name }       makes a task wait for another in its list
 //   { kind: 'who', value: [name…] }      sets who a task is assigned to
 //   { kind: 'note', value: text }        adds one line to a task's notes
 //   { kind: 'renew' }                    ticks a repeating task again: done, today
@@ -18,6 +20,8 @@ export async function editDocument(doc, id, change, today) {
   if (!EDIT_KINDS[format].has(editKind(change))) throw new Error(`${formatLabel(format)} lists cannot have this edit made here. Edit the source instead.`);
   if (change.kind === 'status' && change.value !== 'active' && task.recurrence) throw new Error('Repeating tasks cannot be ticked here yet, because formats differ on what happens next. Edit the source instead.');
   if (change.kind === 'note' && (typeof change.value !== 'string' || !change.value.trim() || /[\r\n]/.test(change.value))) throw new Error('A note must be one line of text.');
+  const wanted = change.kind === 'after' ? model.tasks.find(item => item.key === change.value) : null;
+  if (change.kind === 'after' && (!wanted || wanted.id === id)) throw new Error(wanted ? 'A task cannot wait for itself.' : `No task is named “${change.value}”.`);
   const edits = EDITORS[format](doc.src, task, change, today);
   const src = applyEdits(doc.src, edits);
   const after = await parseDocument({ ...doc, src });
@@ -59,6 +63,8 @@ function onlyChanged(before, after, id, change, today) {
     if (task.id !== id) { if (plain(task) !== plain(now)) return OTHERS; continue; }
     const same = (property, empty, wanted) => JSON.stringify(now[property]) === JSON.stringify(wanted) && plain({ ...task, [property]: empty }) === plain({ ...now, [property]: empty });
     if (change.kind === 'due') target = same('due', null, change.value);
+    else if (change.kind === 'start') target = same('start', null, change.value);
+    else if (change.kind === 'after') { const other = before.tasks.find(item => item.key === change.value); target = same('dependsOn', [], [...task.dependsOn, { id: other.id, type: 'FS', lag: 0 }]); }
     else if (change.kind === 'who') target = same('assignees', [], change.value);
     else if (change.kind === 'note') target = same('notes', '', task.notes ? `${task.notes}\n${change.value.trim()}` : change.value.trim());
     else {

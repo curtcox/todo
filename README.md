@@ -17,6 +17,8 @@ See [the plan](PLAN.md).
   not; nothing is sent until you have seen it and choose to send it
 - [Asking an AI](docs/ai.md): optional, with your own chat or account
 - [Links](docs/url-format.md): what a link contains
+- [Problems in task lists](docs/task-problems.md): what goes wrong in lists that agents
+  and people share, and the tools that find and fix it.
 - [Tracking agent work](docs/agent-tracking.md): an evaluation of Tasklines files
   for development done by coding agents
 
@@ -58,6 +60,9 @@ node scripts/tasklines.mjs show some-task
 node scripts/tasklines.mjs link --layout board
 node scripts/tasklines.mjs start some-task --who claude
 node scripts/tasklines.mjs done some-task --note "Merged in abc123"
+node scripts/tasklines.mjs defer some-task --until 2027-03-01 --note 'Not now'
+node scripts/tasklines.mjs audit ..                # misleading tasks in every repository here
+node scripts/tasklines.mjs agenda --who curt ..    # what curt can do, what matters most first
 node scripts/tasklines.mjs archive --all --before 2026-12-01
 ```
 
