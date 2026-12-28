@@ -71,7 +71,7 @@ Other repositories install it from GitHub, pinned to a release tag, and run it a
 [Converting a repository to Tasklines](docs/adopting-tasklines.md) is the full procedure):
 
 ```sh
-npm install --save-dev github:curtcox/todo#v0.1.0
+npm install --save-dev github:curtcox/todo#v0.2.0
 npx tasklines next --who claude
 ```
 

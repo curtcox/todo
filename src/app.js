@@ -227,7 +227,7 @@ feedback = createFeedbackPanel({
   config, type, urlState, store, collector: diagnostics,
   getSnapshot: snapshot,
   getExtra: () => ({ loadRevision, ...current.todo, view: currentView() ?? 'split' }),
-  appVersion: 'todo-0.1.0',
+  appVersion: 'todo-0.2.0',
   shell, autoOpenReport: false, onOpenDocument: reopen,
 });
 const repair = element('button', 'Repair offline copy', { type: 'button', id: 'offline-repair' });
