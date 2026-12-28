@@ -56,8 +56,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   archive REF…|--section|--all [--before] in scripts/tasklines.mjs; src/edit/archive.js reads back list, archive and both together; tests in archive.test.js, tasklines-archive.test.js; docs in agent-tracking.md
 - [x] Find and fix misleading tasks across repositories ^task-problems who:claude needs:js,docs,tests done:2026-12-27
   tasklines audit, agenda and defer, with docs/task-problems.md; used on 38 lists: 113 misleading states down to 1
-- [ ] Check for misleading tasks in todospace.org ^todospace-audit after:task-problems needs:docs
+- [x] Check for misleading tasks in todospace.org ^todospace-audit after:task-problems needs:docs done:2026-12-28
   It is to replace the files as the place work is handed out (owner, 2026-12-27). Propose there the rules in docs/task-problems.md: finished upstream work, answered decisions, idle claims, work put off only in words. Done when its own list has the tasks.
+  Proposed in its list and sent to todospace.org: ^outside-done, ^answered-decisions and ^waits-in-words. Idle claims are covered already: leases expire
 
 ## Formats and testing
 

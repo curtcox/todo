@@ -62,6 +62,14 @@ The tools were tried on the same 38 lists, also on 2026-12-27.
 - The rules were wrong at first in ways only real lists showed: product features that "wait",
   parts of different tasks sharing a title, and a finished outside part taken for finished work.
 
+### Since then, 2026-12-28
+
+- v0.2.0 has the tools. Every repository that names a version uses it.
+- `audit --all` finds nothing in the 38 lists. The six long notes were cut to what is left; what
+  was cut is kept in each repository (`todo/task_notes.md`, or a document for binfire).
+- The owner kept 2027-03-27 for the ten decisions put off.
+- homecheck and the two `dba-template-…` repositories have no list, by the owner's choice.
+
 ## Tools considered
 
 | Tool | Solves | Verdict |
@@ -75,7 +83,7 @@ The tools were tried on the same 38 lists, also on 2026-12-27.
 | Rank `next` by what a task frees | 1 | Not yet. Some lists say to take tasks in file order, and todospace.org will do the ordering |
 | `after:other-repo.task` | 3 | Not needed so far: an `#external` task that names the other one, plus `audit --fix`, does it without new syntax |
 | Shorten long notes automatically | 10 | No. What to keep is a judgement; `audit --all` lists them |
-| The same checks in todospace.org | all | Next, since it will hand out the work. See ^todospace-audit in [TASKS.md](../TASKS.md) |
+| The same checks in todospace.org | 3, 4, 5, 6 | **Proposed** in its own list: ^outside-done, ^answered-decisions and ^waits-in-words. Idle claims need nothing there, since a worker's hold on a task expires |
 
 ## `audit`
 
