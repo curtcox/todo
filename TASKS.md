@@ -62,7 +62,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Check for misleading tasks in todospace.org ^todospace-audit after:task-problems needs:docs done:2026-12-28
   It is to replace the files as the place work is handed out (owner, 2026-12-27). Propose there the rules in docs/task-problems.md: finished upstream work, answered decisions, idle claims, work put off only in words. Done when its own list has the tasks.
   Proposed in its list and sent to todospace.org: ^outside-done, ^answered-decisions and ^waits-in-words. Idle claims are covered already: leases expire
-- [ ] Add optional Tasklines evidence references ^ref-field-build who:claude needs:js,tests after:ref-field
+- [/] Add optional Tasklines evidence references ^ref-field-build who:claude needs:js,tests after:ref-field
   Support links to issues and pull requests and references to commits as described in docs/agent-tracking.md. Surface them in Todo and preserve existing lists, including completed tasks that have no ref: field.
 
 ## Formats and testing
