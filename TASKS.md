@@ -18,10 +18,13 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Add verified edit commands ^edits after:next done:2026-12-11
 - [x] Adopt TASKS.md, the agent rules and hooks here ^adopt after:edits who:claude done:2026-12-11
   TASKS.md, AGENTS.md Work tracking, .claude/settings.json hooks (SessionStart next, PostToolUse check), npm run check runs check --strict; hooks pipe-tested, all checks pass
-- [ ] Review the agent rules after a few weeks of use ^review after:adopt needs:decide who:curt
+- [x] Review the agent rules after a few weeks of use ^review after:adopt needs:decide who:curt done:2026-12-29
   Did claims, notes and evidence help? What was edited by hand, and why?
-- [ ] Decide on a ref: field for issue, PR and commit links ^ref-field after:review needs:decide who:curt
-- [ ] Decide whether cross-file names are needed ^cross-file after:review needs:decide who:curt
+  Curt chose “Keep the claim, handoff, and evidence rules.”
+- [x] Decide on a ref: field for issue, PR and commit links ^ref-field after:review needs:decide who:curt done:2026-12-29
+  Curt chose “Add an optional ref: field without changing validation for existing lists.”
+- [x] Decide whether cross-file names are needed ^cross-file after:review needs:decide who:curt done:2026-12-29
+  Curt chose “Keep #external tasks and audit --fix as the supported approach.”
 - [x] Decide where the command line lives ^cli-home needs:decide who:curt done:2026-12-12
   Here, run from a checkout, or a package other repositories can install.
   curt chose: stay here, installable from GitHub with npx github:curtcox/todo#<tag>; npm publishing later if needed
@@ -59,6 +62,8 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 - [x] Check for misleading tasks in todospace.org ^todospace-audit after:task-problems needs:docs done:2026-12-28
   It is to replace the files as the place work is handed out (owner, 2026-12-27). Propose there the rules in docs/task-problems.md: finished upstream work, answered decisions, idle claims, work put off only in words. Done when its own list has the tasks.
   Proposed in its list and sent to todospace.org: ^outside-done, ^answered-decisions and ^waits-in-words. Idle claims are covered already: leases expire
+- [ ] Add optional Tasklines evidence references ^ref-field-build who:claude needs:js,tests after:ref-field
+  Support links to issues and pull requests and references to commits as described in docs/agent-tracking.md. Surface them in Todo and preserve existing lists, including completed tasks that have no ref: field.
 
 ## Formats and testing
 
