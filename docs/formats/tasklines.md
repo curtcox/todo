@@ -53,6 +53,7 @@ A task indented two or more spaces under another is **part of** it. Text inside 
 | `who:` | `who:ana,ben` | Who it is assigned to |
 | `est:` | `est:30m`, `3h`, `2d`, `1w` | Estimate of work |
 | `every:` | `every:1w` | Repeats. Shown only; nothing is scheduled, but the [command line](../agent-tracking.md)'s `next` lists it again when due, and its `done` renews it |
+| `ref:` | `ref:https://example.org/issues/12,62b0528` | Optional evidence for the task, such as an issue, pull request or commit |
 | `!high` `!low` | `!high` | Priority |
 | `#tag` | `#garden` | Tag |
 | `![alt](https://…)` | `![Plan](https://example.org/plan.png)` | Image |
@@ -110,8 +111,12 @@ and `-`. They are case-sensitive and must be unique; a repeated one is an error.
 **Capabilities** ignore case. Put names containing spaces in double quotes.
 
 **Repeated fields.** Fields that take a list (`after`, `needs`, `gives`, `who`,
-`can`, `free`, `away`) add together. For the rest, the first counts and the
+`can`, `free`, `away`, `ref`) add together. For the rest, the first counts and the
 others warn.
+
+**Evidence references** accept HTTP or HTTPS URLs and 7–64 hexadecimal commit
+IDs. Quote a URL that contains a comma. The outline, board and agenda show URLs
+as links and commit IDs as text. A task can omit the field even when done.
 
 **Dates** are `YYYY-MM-DD`. A due date includes that whole day.
 

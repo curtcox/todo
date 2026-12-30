@@ -63,6 +63,19 @@ export const TASK_FIELDS = {
   needs: ['needs', capabilities, true], gives: ['gives', capabilities, true], who: ['assignees', names, true],
   est: ['estimate', estimate], every: ['recurrence', every], img: ['images', image, true],
 };
+// Evidence is opt-in. An unrecognized value stays in the existing title or note.
+export function readReferences(text) {
+  const items = splitList(text);
+  return items.length && items.every(isReference) ? items : null;
+}
+
+function isReference(value) {
+  if (/^[a-f0-9]{7,64}$/i.test(value)) return true;
+  if (!/^https?:\/\/[^/\s\\][^\s\\]*$/i.test(value)) return false;
+  try { return Boolean(new URL(value).hostname); }
+  catch { return false; }
+}
+
 export const PERSON_FIELDS = { can: ['can', capabilities, true], free: ['free', free, true], away: ['away', away, true], img: ['images', image, true] };
 
 // Puts read fields onto a task or person. The first of a repeated single field counts.
@@ -79,7 +92,10 @@ export function assignFields(target, fields, warn) {
 export function readField(specs, key, raw, value) {
   const spec = Object.hasOwn(specs, key) ? specs[key] : null;
   if (!spec) return null;
-  try { return { key, raw, property: spec[0], value: spec[1](value), adds: Boolean(spec[2]) }; }
+  try {
+    const parsed = spec[1](value);
+    return parsed === null ? null : { key, raw, property: spec[0], value: parsed, adds: Boolean(spec[2]) };
+  }
   catch (error) { return { error: `“${raw}” ${error.message}, so it is read as text.` }; }
 }
 
@@ -91,7 +107,8 @@ export function readField(specs, key, raw, value) {
 export function nearMiss(word, specs, among = Object.keys(specs)) {
   const colon = word.indexOf(':'), key = word.slice(0, colon), value = word.slice(colon + 1);
   if (!/^[A-Za-z][A-Za-z-]+$/.test(key) || value.startsWith('//') || Object.hasOwn(specs, key)) return null;
-  const close = among.filter(name => name.length > 1).map(name => [name, distance(key.toLowerCase(), name)])
+  // Only an explicit ref: opts in to reading evidence.
+  const close = among.filter(name => name.length > 1 && name !== 'ref').map(name => [name, distance(key.toLowerCase(), name)])
     .filter(([name, far]) => far <= (name.length >= 5 ? 2 : 1) && !readField(specs, name, word, value).error).sort((a, b) => a[1] - b[1]);
   return close.length ? `${close[0][0]}:${value}` : null;
 }

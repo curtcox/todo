@@ -1,8 +1,9 @@
 import { parseMarkdown, wordPattern } from './parse.js';
-import { TASK_FIELDS, NAME, readField } from '../fields.js';
+import { TASK_FIELDS, NAME, readField, readReferences } from '../fields.js';
 const { id, img: _img, ...FIELDS } = TASK_FIELDS, TAG = String.raw`#[\p{L}][\p{L}\p{N}_/-]*`;
 const BOXES = { ' ': 'open', x: 'done', X: 'done' }, ALL_BOXES = { ...BOXES, '/': 'active', '-': 'cancelled' };
-const TASKLINES = { boxes: ALL_BOXES, people: true, fields: FIELDS, word: wordPattern(FIELDS, [String.raw`\^${NAME}`, TAG, '!high', '!low']) };
+const TASKLINES_FIELDS = { ...FIELDS, ref: ['refs', readReferences, true] };
+const TASKLINES = { boxes: ALL_BOXES, people: true, fields: TASKLINES_FIELDS, word: wordPattern(TASKLINES_FIELDS, [String.raw`\^${NAME}`, TAG, '!high', '!low']) };
 
 // GitHub task lists have no fields of their own; ours are extensions.
 const WITH_ID = { ...FIELDS, id };

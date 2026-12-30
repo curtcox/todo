@@ -565,13 +565,12 @@ person's work by how much it holds up. Both take files or folders; a folder with
 `TASKS.md` stands for the repositories in it. What they look for, and why, is in
 [Problems in task lists](task-problems.md).
 
-### 5. A `ref:` field (proposed)
+### 5. A `ref:` field
 
-`ref:https://github.com/curtcox/todo/pull/12` or `ref:62b0528` on a task, as a
-list, for the issue, pull request or commit behind it. `check --strict` could
-then require one on every ticked task, and the app could link it. Notes can hold
-links today, so this is a convenience, but it is what makes "tick only with
-evidence" checkable.
+Use `ref:https://github.com/curtcox/todo/pull/12,62b0528` to record the issue,
+pull request or commit behind a task. Todo shows clickable URLs, and
+`show` lists the references. `check --strict` accepts finished tasks with or
+without references, so evidence can also stay in notes.
 
 ### 6. Cross-file names and a workspace (proposed, later)
 

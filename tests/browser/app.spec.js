@@ -33,6 +33,14 @@ test('split, source and tasks each fill the workspace and travel in the link', a
   await expect.poll(() => new URL(page.url()).searchParams.has('view')).toBe(false);
 });
 
+test('evidence URLs are links and bare commit IDs stay readable', async ({ page }) => {
+  const url = 'https://example.org/issues/12';
+  await open(page, { src: `- [x] Shipped ref:${url},62b0528\n- [x] Legacy`, todo: { show: 'all' } }, 'tasks');
+  const tasks = page.locator('#todo-view');
+  await expect(tasks.getByRole('link', { name: url })).toHaveAttribute('href', url);
+  await expect(tasks.locator('code').getByText('62b0528')).toBeVisible();
+  await expect(tasks.getByText('Legacy')).toBeVisible();
+});
 test('the toolbar and tabs leave the window to the list', async ({ page }, info) => {
   test.skip(isPhone(info), 'Desktop layout.');
   await page.setViewportSize({ width: 1280, height: 720 }); await ready(page);

@@ -43,6 +43,12 @@ test('check, next and show read TASKS.md when no file is named', async () => {
   assert.match((await cli(['show', 'a'], dir)).stdout, /^State: ready$/m);
 });
 
+test('show exposes evidence and strict checks accept finished tasks with or without it', async () => {
+  const dir = await folder({ 'TASKS.md': '- [x] Shipped ^ship ref:https://example.org/pull/12,62b0528\n- [x] Legacy ^legacy\n' });
+  assert.equal((await cli(['check', '--strict'], dir)).code, 0);
+  assert.deepEqual(JSON.parse((await cli(['show', 'ship', '--json'], dir)).stdout).task.refs, ['https://example.org/pull/12', '62b0528']);
+  assert.match((await cli(['show', 'ship'], dir)).stdout, /Evidence:\n  https:\/\/example[.]org\/pull\/12\n  62b0528/);
+});
 const LIST = `# Work
 
 - @claude can:js,tests

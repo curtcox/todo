@@ -10,7 +10,7 @@ To change how it is shown, return "settings":{"todo":{…}} with all five fields
 format; layout: outline|board|agenda|calendar|gantt|graph|capabilities|workload|progress; show: all|todo|done; today: YYYY-MM-DD or null; weekStart: 0 or 1.
 Dates are always YYYY-MM-DD. If todo.today is set, count from that day.
 Tasklines: "- [ ] title fields"; [x] done, [/] in progress, [-] cancelled; indent two spaces for a part. Fields: ^name, after:name (waits for), \
-after:name+2d, due:DATE, start:DATE, done:DATE, est:2h, every:1w, !high, #tag, who:person, needs:ability, gives:ability; quote values with spaces. \
+after:name+2d, due:DATE, start:DATE, done:DATE, est:2h, every:1w, !high, #tag, who:person, needs:ability, gives:ability, ref:URL or ref:commit; quote values with spaces. \
 Person: "- @name can:ability free:Mon-Fri/18:00-20:00 away:DATE..DATE". Picture: ![alt](https://…).
 gfm (GitHub): "- [ ]"/"- [x]" with id:, after:, due: fields. obsidian: 📅 due, 🛫 start, ✅ done, ⏫ high, 🆔 id, ⛔ waits for ids.
 todotxt: one task per line; "x DONE-DATE title" when done; (A) priority, +project @context due:DATE id:a after:a p:parent.

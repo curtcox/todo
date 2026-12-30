@@ -11,7 +11,7 @@ export const RULES = {
       { token: ['text', 'support.function'], regex: String.raw`^(\s*(?:[-*+]|\d+[.)])\s+)(@[\w-]+)` },
       { token: 'markup.underline', regex: String.raw`!?\[[^\]\n]*\]\([^)\s]+\)|https?:\/\/[^\s)]+` },
       { token: ['text', 'constant.numeric'], regex: String.raw`(\s)((?:due|start|done|created|est|every|free|away):${VALUE})` },
-      { token: ['text', 'variable'], regex: String.raw`(\s)((?:after|needs|gives|can|who):${VALUE})` },
+      { token: ['text', 'variable'], regex: String.raw`(\s)((?:after|needs|gives|can|who|ref):${VALUE})` },
       { token: ['text', 'support.function'], regex: String.raw`(\s)(\^[A-Za-z][\w-]*)` },
       { token: ['text', 'string'], regex: String.raw`(\s)(#[A-Za-z][\w-]*)` },
       { token: ['text', 'keyword'], regex: String.raw`(\s)(!(?:high|low))(?=\s|$)` },

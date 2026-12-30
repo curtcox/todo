@@ -26,10 +26,10 @@ export function facts(model) {
     tasks: tasks.map(({ task, section }) => ({ title: task.title, status: task.status, section, parent: index.get(task.parent) ?? null, dependsOn: sorted(task.dependsOn.map(({ id, type, lag }) => `${index.get(id)} ${type} ${lag}`)),
       created: task.created, start: task.start, due: task.due, done: task.done, priority: level(task.priority), estimate: task.estimate === null ? null : Math.round(task.estimate * 60),
       recurrence: interval(task.recurrence) ?? task.recurrence, needs: sorted(task.needs), gives: sorted(task.gives), assignees: sorted(task.assignees), tags: sorted(task.tags.map(tag => tag.replace(/^[+@#]+/, '').toLowerCase())),
-      images: task.images.map(image => image.url), alt: task.images.map(image => image.alt ?? ''), notes: task.notes.split('\n').map(line => line.replace(/^[•+*-] /, '').trim()).filter(Boolean).join('\n'), waits: task.waitsForParts && model.tasks.some(child => child.parent === task.id) })) };
+      refs: sorted(task.refs), images: task.images.map(image => image.url), alt: task.images.map(image => image.alt ?? ''), notes: task.notes.split('\n').map(line => line.replace(/^[•+*-] /, '').trim()).filter(Boolean).join('\n'), waits: task.waitsForParts && model.tasks.some(child => child.parent === task.id) })) };
 }
 const LABELS = { title: 'Wording of titles', parent: 'Which tasks are part of which', dependsOn: 'What tasks wait for', created: 'Creation dates', start: 'Start dates', due: 'Due dates', done: 'Completion dates', priority: 'Priorities', estimate: 'Estimates',
-  recurrence: 'Repeats', needs: 'Capabilities needed', gives: 'Capabilities given', assignees: 'Who does what', tags: 'Tags', images: 'Pictures', alt: 'Picture descriptions', notes: 'Notes', waits: 'Whether tasks wait for their parts' };
+  recurrence: 'Repeats', needs: 'Capabilities needed', gives: 'Capabilities given', assignees: 'Who does what', tags: 'Tags', refs: 'Evidence references', images: 'Pictures', alt: 'Picture descriptions', notes: 'Notes', waits: 'Whether tasks wait for their parts' };
 const STATUS = { open: 'open', active: 'in progress', done: 'done', cancelled: 'cancelled', question: 'in question' };
 export function compare(before, after) {
   const a = facts(before), b = facts(after), losses = [];

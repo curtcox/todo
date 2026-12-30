@@ -2,7 +2,7 @@
 // assigned, parents and dependencies resolved, problems collected. Plain data.
 export const emptyTask = () => ({ key: null, parent: null, title: '', notes: '', status: 'open', section: null,
   created: null, start: null, due: null, done: null, priority: null, estimate: null, recurrence: null,
-  after: [], needs: [], gives: [], assignees: [], tags: [], images: [], waitsForParts: false, source: null });
+  after: [], needs: [], gives: [], assignees: [], tags: [], images: [], refs: [], waitsForParts: false, source: null });
 export const emptyPerson = () => ({ key: null, title: '', can: [], free: null, away: [], images: [], source: null });
 
 export const isFinished = task => task.status === 'done' || task.status === 'cancelled';

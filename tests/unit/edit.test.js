@@ -16,6 +16,10 @@ test('Tasklines: tick, untick, set, change and clear', async () => {
   assert.equal(await edit('- [ ] A due:2027-01-01 #x', 0, 'due', null), '- [ ] A #x');
   assert.equal(await edit('- [ ] A ^a\n  due:2027-01-01 #x\n- [ ] B', 0, 'due', '2027-02-02'), '- [ ] A ^a\n  due:2027-02-02 #x\n- [ ] B');
 });
+test('Tasklines completion preserves evidence on a continuation line', async () => {
+  const src = '- [ ] Ship ^ship\n  ref:https://example.org/pull/12,62b0528';
+  assert.equal(await edit(src, 0, 'status', 'done'), '- [x] Ship ^ship\n  ref:https://example.org/pull/12,62b0528 done:2027-03-05');
+});
 test('GitHub: only the box is ticked', async () => {
   assert.equal(await edit('* [ ] A\r\n* [ ] B\r\n', 0, 'status', 'done'), '* [x] A\r\n* [ ] B\r\n');
   assert.equal(await edit('- [X] A', 0, 'status', 'open'), '- [ ] A');

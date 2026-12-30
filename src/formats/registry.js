@@ -16,6 +16,7 @@ export const FORMAT_IDS = Object.freeze(['auto', ...FORMATS.map(format => format
 const BOX = /^\s*(?:[-*+]|\d{1,9}[.)])\s+\[.\](?=\s|$)/u;
 const ONLY_TASKLINES = /\s\^[A-Za-z][\w-]*(?=\s|$)|^\s*(?:[-*+]|\d{1,9}[.)])\s+\[[/-]\]\s/, ID = /\sid:\S/;
 const FIELD = /\s(?:due|start|done|created|after|needs|gives|who|est|every):\S/;
+const REFERENCE = /\sref:"?(?:https?:\/\/|[a-f0-9]{7,64}(?=[",\s]|$))/i;
 const OBSIDIAN = /[📅📆🗓🛫⏳➕✅❌🔁🆔⛔🔺⏫🔼🔽⏬]/u;
 const ORG = /^\*+\s+(?:TODO|DONE)(?:\s|$)|^\*{2,}\s|^#\+(?:TITLE|title|(?:SEQ_|TYP_)?TODO):|^\s*:PROPERTIES:\s*$/;
 const TASKPAPER = /^(?!\s*-\s)\s*\S.*:(?:\s+@\S.*)?$|^\s*-\s.*\s@(?:done|due|start|today|flag)\b/;
@@ -26,7 +27,7 @@ export function detect(src) {
   if (lines.some(line => ORG.test(line))) return 'org';
   if (boxes.some(line => OBSIDIAN.test(line))) return 'obsidian';
   if (lines.some(line => /^\s*[-*+]\s+@[A-Za-z]/.test(line)) || boxes.some(line => ONLY_TASKLINES.test(line))) return 'tasklines';
-  if (boxes.some(line => FIELD.test(line)) && !boxes.some(line => ID.test(line))) return 'tasklines';
+  if (boxes.some(line => FIELD.test(line) || REFERENCE.test(line)) && !boxes.some(line => ID.test(line))) return 'tasklines';
   if (boxes.length) return 'gfm';
   if (lines.some(line => /^\[[ x@~?]\](?: |$)/.test(line))) return 'xit';
   if (!lines.some(line => /^#{1,6}\s/.test(line)) && lines.some(line => /^\s*-\s/.test(line)) && lines.some(line => TASKPAPER.test(line))) return 'taskpaper';

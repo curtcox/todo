@@ -204,7 +204,7 @@ function summary(model, task) {
   const byId = new Map(model.tasks.map(item => [item.id, item]));
   return { name: task.key, line: task.source?.line ?? null, title: task.title, state: task.state, status: task.status, overdue: task.overdue,
     due: task.due, start: task.start, priority: task.priority, who: task.assignees, needs: task.needs, gives: task.gives,
-    estimate: task.estimate, tags: task.tags, repeats: task.recurrence, done: task.done,
+    estimate: task.estimate, tags: task.tags, refs: task.refs, repeats: task.recurrence, done: task.done,
     dueAgain: task.state === 'done' && dueAgain(task) <= model.today ? dueAgain(task) : null, section: model.sections[task.section]?.title ?? null, parent: ref(byId.get(task.parent)) };
 }
 const ref = task => task ? { name: task.key, line: task.source?.line ?? null, title: task.title, state: task.state } : null;
@@ -248,6 +248,7 @@ function describe(file, detail) {
   list('Parts', detail.parts.map(named));
   list('Holds up', detail.holdsUp.map(named));
   list('Problems', detail.diagnostics.map(item => `${item.severity}: ${item.message}`));
+  if (detail.refs.length) out.push('Evidence:', ...detail.refs.map(value => `  ${value}`));
   if (detail.notes) out.push('Notes:', ...detail.notes.split('\n').map(text => `  ${text}`));
   return out.join('\n');
 }

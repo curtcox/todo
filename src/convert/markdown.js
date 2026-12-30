@@ -6,9 +6,9 @@ const picture = ({ url, alt }) => `![${(alt ?? '').replace(/[[\]\n]/g, '')}](${s
 const tag = text => { const name = text.split('/').map(part => tagName(part)).filter(Boolean).join('/'); return /^\p{L}/u.test(name) ? `#${name}` : null; };
 const FIELD = /^(?:#\p{L}|\^[A-Za-z]|!(?:high|low)$|(?:id|after|due|start|done|created|needs|gives|who|est|every):\S)/u;
 // A title's last word must not look like a field.
-function title(text) {
+function title(text, flavor) {
   const words = oneLine(text).split(' '), last = words.at(-1);
-  if (FIELD.test(last)) words[words.length - 1] = last.replace(/[:#^!]/, '\\$&');
+  if (FIELD.test(last) || (flavor === 'tasklines' && /^ref:\S/.test(last))) words[words.length - 1] = last.replace(/[:#^!]/, '\\$&');
   return words.join(' ');
 }
 const ICONS = { 5: '🔺', 4: '⏫', 3: '🔼', 2: '🔽', 1: '⏬' }, WORDS = { d: 'day', w: 'week', m: 'month', y: 'year' };
@@ -24,7 +24,7 @@ function fields(flavor, task, names) {
       task.created && `➕ ${task.created}`, task.start && `🛫 ${task.start}`, task.due && `📅 ${task.due}`, task.done && `✅ ${task.done}`];
   }
   return [key && (flavor === 'tasklines' ? `^${key}` : `id:${key}`), list('after', afterList(task, names)), ...capabilities, task.start && `start:${task.start}`, task.due && `due:${task.due}`, repeat && `every:${repeat}`,
-    task.created && `created:${task.created}`, task.done && `done:${task.done}`, flavor === 'tasklines' && urgent && urgent !== 3 && (urgent > 3 ? '!high' : '!low'), ...tail];
+    task.created && `created:${task.created}`, task.done && `done:${task.done}`, flavor === 'tasklines' && list('ref', task.refs), flavor === 'tasklines' && urgent && urgent !== 3 && (urgent > 3 ? '!high' : '!low'), ...tail];
 }
 const clock = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 const person = ({ key, title: text, can, free, away, images }) => join([`- @${key}`, text && title(text), list('can', can),
@@ -40,7 +40,7 @@ export const toMarkdown = flavor => model => {
     if (section.index !== null) lines.push('', `${'#'.repeat(Math.min(6, Math.max(2, section.level)))} ${oneLine(section.title)}`, '');
     for (const { task, depth } of section.rows) {
       const indent = '  '.repeat(depth), box = task.status === 'done' ? 'x' : BOX[flavor][task.status] ?? ' ';
-      lines.push(indent + join([`- [${box}]`, title(task.title), ...fields(flavor, task, names)]));
+      lines.push(indent + join([`- [${box}]`, title(task.title, flavor), ...fields(flavor, task, names)]));
       for (const note of noteLines(task)) lines.push(`${indent}  ${note.replace(/^[•+*-] /, '- ')}`);
     }
   }

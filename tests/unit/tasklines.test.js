@@ -31,6 +31,23 @@ test('fields count only at the end; escapes and unknown words stay text', async 
   assert.deepEqual(model.tasks.map(task => task.title), ['Review the due:diligence report', 'Read due:diligence', 'Paint color:red', 'Meet at 3:00']);
   assert.equal(model.tasks[0].due, '2027-03-14'); assert.deepEqual(messages(model), []);
 });
+test('optional evidence combines repeated fields and preserves legacy text', async () => {
+  const model = await build([
+    '- [x] Shipped ref:https://example.org/pull/12,62b0528',
+    '  ref:"https://example.org/issues/12?labels=a,b" ref:62b0528',
+    '- [x] Older decision ref:manual',
+    '- [ ] Untrusted ref:javascript:example',
+    '- [ ] Literal ref\\:62b0528',
+  ].join('\n'));
+  assert.deepEqual(model.tasks.map(task => [task.title, task.refs]), [
+    ['Shipped', ['https://example.org/pull/12', '62b0528', 'https://example.org/issues/12?labels=a,b']],
+    ['Older decision ref:manual', []], ['Untrusted ref:javascript:example', []], ['Literal ref:62b0528', []],
+  ]);
+  assert.deepEqual(messages(model), []);
+  const gfm = await build('- [x] Example ref:62b0528', { format: 'gfm' });
+  assert.equal(gfm.tasks[0].title, 'Example ref:62b0528');
+  assert.deepEqual((await build('- [x] Example ref:"62b0528"')).tasks[0].refs, ['62b0528']);
+});
 test('bad values stay in the title and warn', async () => {
   const model = await build('- [ ] A due:tomorrow\n- [ ] B due:2027-02-30\n- [ ] C ![x](http://e.org/x.png)\n- [ ] D est:soon');
   assert.equal(model.tasks[0].title, 'A due:tomorrow'); assert.equal(model.tasks[0].due, null);

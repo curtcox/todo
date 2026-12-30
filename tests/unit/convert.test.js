@@ -42,6 +42,13 @@ const FULL = `# Plan
 - [ ] Ends in a colon:
 - [ ] Ends with due\\:soon
 `;
+test('Tasklines rewrites evidence and reports it when the target cannot store it', async () => {
+  const input = '- [x] Ship ref:"https://example.org/pull/12?labels=a,b" ref:62b0528\n- [ ] Literal ref\\:62b0528';
+  const tidy = await convert(input, 'tasklines');
+  assert.deepEqual(tidy.losses, []);
+  assert.match(tidy.src, /ref:"https:\/\/example[.]org\/pull\/12[?]labels=a,b",62b0528/);
+  assert.deepEqual((await convert(input, 'gfm')).losses, ['Evidence references (1 task)']);
+});
 test('losses are named', async () => {
   const losses = async to => (await convert(FULL, to)).losses.map(loss => loss.replace(/ \(.*/, ''));
   assert.deepEqual(await losses('tasklines'), []);

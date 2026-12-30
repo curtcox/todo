@@ -69,6 +69,7 @@ export function chips(task, view, { state = true } = {}) {
   for (const name of task.needs) if (!closed) list.push(chip('needs', `needs ${name}`));
   for (const name of task.gives) list.push(chip('gives', `gives ${name}`));
   for (const name of task.tags) list.push(chip('tag', /^[+@]/.test(name) ? name : `#${name}`));
+  for (const ref of task.refs) list.push(chip('ref', /^https?:\/\//i.test(ref) ? h('a', { href: ref }, ref) : h('code', { title: 'Commit reference' }, ref)));
   return list.length ? h('span', { className: 'td-chips' }, list) : null;
 }
 export const waiting = (task, view) => task.blockers.length ? h('p', { className: 'td-waiting' }, 'Waiting for ', task.blockers.map(item => blockerText(item, view)).join('; ')) : null;
