@@ -119,15 +119,16 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
 
 - [ ] Survey tools that could have flagged these issues ^check-survey needs:js,docs
   Candidates: dependency-cruiser or a script (boundaries, DOM-free core), jscpd (copies), ESLint max-len/complexity/no-restricted-imports, knip (unused exports). Write findings in docs/.
-- [ ] Choose which architecture checks to adopt ^check-choice after:check-survey needs:decide who:curt
+- [x] Choose which architecture checks to adopt ^check-choice after:check-survey needs:decide who:curt done:2026-12-31
   New devDependencies or a hand-written script; which checks fail the build and which only warn.
-- [ ] Check module boundaries ^boundary-check after:check-choice needs:js,tests
+  Owner 2026-12-31 (asked in session): use the rule already chosen elsewhere. After the survey, adopt ESLint and jscpd at pinned versions plus custom scripts, as development tools only; baseline what exists today and fail the build only on new findings. Ask again only if the survey shows this does not fit.
+- [ ] Check module boundaries ^boundary-check after:check-choice,check-survey needs:js,tests
   pipeline, model, analyze, formats, convert and edit stay DOM-free; render/view.js does not reach into individual views; only registry modules list formats.
-- [ ] Check that shared names are spelled only where they are owned ^owner-check after:check-choice needs:js,tests
+- [ ] Check that shared names are spelled only where they are owned ^owner-check after:check-choice,check-survey needs:js,tests
   Format ids, view names, field names and status words appear as literals only in the module that owns them, with an allowlist for docs, examples and tests.
-- [ ] Detect copied code ^copy-check after:check-choice needs:js
+- [ ] Detect copied code ^copy-check after:check-choice,check-survey needs:js
   Would have flagged repeated status tables and the CLI's copies of app logic.
-- [ ] Limit line length and branching ^size-check after:check-choice needs:js
+- [ ] Limit line length and branching ^size-check after:check-choice,check-survey needs:js
   86 lines in src/ run over 200 characters, so one-line special cases are easy to miss in review.
 - [ ] Run the architecture checks in npm run check, CI and release ^check-ci after:boundary-check,owner-check,copy-check,size-check needs:js
   Add to npm run check, and confirm the shared test workflow (test.yml @v4) runs it; deploy.yml needs test, so a failure there blocks deploy.
