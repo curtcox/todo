@@ -19,7 +19,7 @@ export function renderCalendar(view, ui) {
       list.length ? h('ul', { className: 'td-list' }, list.map(({ task, kind }) => h('li', {}, h('button', { type: 'button', className: `td-entry is-${kind}`, dataset: { ...at(task.source), goto: 'true' }, title: `${task.title} (${WORDS[kind]})` }, MARKS[kind], task.title, h('span', { className: 'td-sr' }, ` (${WORDS[kind]})`))))) : null); };
   const last = addDays(`${move(month, 1)}-01`, -1), days = [];
   for (let date = start; date <= last || days.length % 7; date = addDays(date, 1)) days.push(date);
-  const go = (to, name, text) => h('button', { type: 'button', dataset: { month: to }, 'aria-label': name }, text);
+  const go = (to, name, text) => h('button', { type: 'button', dataset: { month: to, keep: name }, 'aria-label': name }, text);
   const dated = [...entries.keys()].filter(date => monthOf(date) === month).length;
   return h('div', { className: 'td-calendar' },
     h('div', { className: 'td-calendar-nav' }, go(move(month, -1), 'Previous month', '‹'), go(monthOf(view.today), 'Today: This month', 'Today'), go(move(month, 1), 'Next month', '›'), h('h4', { 'aria-live': 'polite' }, label(first, { month: 'long', year: 'numeric' }))),

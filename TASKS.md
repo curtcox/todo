@@ -108,8 +108,9 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   A kind is described in a comment, gated in EDIT_KINDS, checked in an if/else in onlyChanged and switched on in each editor. Keep the re-read check as strict as now.
 - [ ] Move format detection next to each format ^detect-per-format after:format-modules needs:js,tests
   detect() in registry.js is an ordered cascade holding other formats' regexes (ORG, TASKPAPER, OBSIDIAN); make each format's test and the order explicit.
-- [ ] Let each view keep its own focus and scroll on redraw ^view-restore needs:js,tests
+- [x] Let each view keep its own focus and scroll on redraw ^view-restore needs:js,tests done:2026-12-31
   renderView knows .td-graph, .td-gantt-chart, .td-board and the calendar's data-month to restore focus and scroll; each view should say what it keeps.
+  Done 2026-12-31: each view marks what it keeps with data-keep, and view.js restores scroll and focus without naming any view. The graph and the chart now keep the focus as well (tests/browser/app.spec.js).
 - [x] Simplify the loss report in compare() ^compare-cleanup needs:js,tests done:2026-12-31
   Section headings are checked twice through overlapping conditions (convert/index.js:37-39), and alt is skipped when images differ.
   Done 2026-12-31: headings are checked once, and headings that appear where the source had none are reported. A description lost from a kept picture is reported even when another picture is lost (tests/unit/convert.test.js).

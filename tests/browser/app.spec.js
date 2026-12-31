@@ -295,6 +295,23 @@ test('ticking a task out of view keeps the keyboard in the list', async ({ page 
   await expect(page.locator('.td-item')).toHaveCount(2);
   await expect(page.getByRole('checkbox', { name: 'Done: Three' })).toBeFocused();
 });
+test('a redraw keeps the scroll and focus of the board, graph and chart', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 700 });
+  const src = `- [ ] Step 1 ^s1 start:2027-03-01 due:2027-03-05\n${Array.from({ length: 9 }, (_, at) => `- [ ] Step ${at + 2} ^s${at + 2} after:s${at + 1} start:2027-0${at % 5 + 4}-01 due:2027-0${at % 5 + 4}-20`).join('\n')}`;
+  await open(page, { src, todo: { layout: 'board', today: '2027-03-05' } }, 'tasks');
+  for (const [layout, name] of [['board', '.td-board'], ['graph', '.td-graph'], ['gantt', '.td-gantt-chart']]) {
+    await page.locator('#layout').selectOption(layout);
+    const part = page.locator(name);
+    await expect(part).toBeVisible();
+    await part.evaluate(node => { node.dataset.old = 'yes'; node.scrollLeft = 60; node.focus(); });
+    await page.locator('#show').evaluate(node => { node.value = 'todo'; node.dispatchEvent(new Event('change', { bubbles: true })); });
+    await expect(page.locator(`${name}[data-old]`)).toHaveCount(0);
+    expect(await part.evaluate(node => node.scrollLeft), layout).toBe(60);
+    if (layout !== 'board') await expect(part).toBeFocused();
+    await page.locator('#show').selectOption('all');
+    await expect(page.locator('#todo-view')).toHaveAttribute('data-show', 'all');
+  }
+});
 test('calendar entries and tables lead to the source by keyboard', async ({ page }) => {
   await open(page, { src: '- [ ] One ^a\n- [ ] Two due:2027-03-09 after:a', todo: { layout: 'calendar', today: '2027-03-05' } }, 'tasks');
   await page.getByRole('button', { name: /^Two/ }).focus(); await page.keyboard.press('Enter');

@@ -8,7 +8,7 @@ export function renderBoard(view) {
   const cards = view.matching.filter(task => !task.children.some(id => !isClosed(view.byId.get(id))));
   if (!cards.length) return nothing(view);
   const column = state => cards.filter(task => task.state === state || (state === 'done' && task.state === 'cancelled'));
-  return h('div', { className: 'td-board' }, COLUMNS.map(state => ({ state, list: column(state) })).filter(({ state, list }) => list.length || state === 'ready' || state === 'active').map(({ state, list }) =>
+  return h('div', { className: 'td-board', dataset: { keep: 'board' } }, COLUMNS.map(state => ({ state, list: column(state) })).filter(({ state, list }) => list.length || state === 'ready' || state === 'active').map(({ state, list }) =>
     h('section', { className: `td-column is-${state}`, 'aria-label': STATES[state].label },
       h('h4', {}, STATES[state].label, h('span', { className: 'td-count' }, ` ${list.length}`)),
       h('ul', { className: 'td-cards' }, list.map(task => h('li', { className: `td-card is-${task.state}${task.overdue ? ' is-overdue' : ''}`, dataset: at(task.source) },

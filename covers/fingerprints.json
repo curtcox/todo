@@ -57,16 +57,16 @@
     "src/model/task.js": "76c46a4c32599ee6280bd5f1b6a884372212ad9c3b11a763a3d0081ac106b973",
     "src/pipeline.js": "5b77fdc74a207dc7bed85aae0476186765429a5eb8e029c116c4708e99ea846f",
     "src/render/agenda.js": "c1486ae1ecc178f125c5969880000717501e213d9c20d459c83b0276a2253c9b",
-    "src/render/board.js": "87c3e59c3fc2e4c7e5abc5c823f993416857b88ffa7a87a8293af9242c8aa11c",
-    "src/render/calendar.js": "99743a1a2f4b6c9bea7bc6c1747c9ddbde33a4c4c095b6213c3b02a3cb9544ad",
+    "src/render/board.js": "d788c95f2992b9b0d12ac02ed1d386fc5fd5d60fe6f0991b3c77f08a18b5a292",
+    "src/render/calendar.js": "2292728c0921ab4febb630b2a9013fda1d75cd51460544e343a69d9273c244e5",
     "src/render/dom.js": "091108fb8f9cb62ffa01a672bfdf8b36ff92ff4f84b788299a8051e069cde67f",
-    "src/render/gantt.js": "8ebf667d48ccd1b24e11fb2f0b3afb2665ecd3166561031347a5e472cbcbf2ea",
-    "src/render/graph.js": "04c755e6ab5f67fe7257c3cc1954cafcf98beef032281a714f07717db70ca05a",
+    "src/render/gantt.js": "266a8dfecdd45d46d3439e6e53f0b590926b8d8939110d1f6ac6f7aba69c8f74",
+    "src/render/graph.js": "e706e01e0cd69d53fb818bb0d8d1a5960d6735edd7f36264f98aab7c22201cb6",
     "src/render/outline.js": "70edcf4acf14c558e1d741c3316a50cefd600602cc382b31121ff84234e0c11f",
     "src/render/people.js": "32e28af5b4a56fd9fcc3f708945fcd0c6a698fcc72f000d337040d14b3ac1a8e",
     "src/render/progress.js": "a681a5d36f720d937c7d5f3b7ae12aaa3f907eff30b375b7dae788dbc2551c07",
-    "src/render/shared.js": "87d52045e633317d5b607a922fdb229b4ed9d6309e638bed96f5fe93cdca4aa9",
-    "src/render/view.js": "aa5bf92a92f6425ebe408dafdd9463a78d1d90466daceee6ef348c6eb16d33f8",
+    "src/render/shared.js": "d41ecc37eb33bb897a8599f6cbabdc587ce68c1643f6d023b50406f18cbc4e83",
+    "src/render/view.js": "4904e4908c8345043fa56deac0f2cd43b1c925e3dad1069174f409ff98b57138",
     "src/style.css": "16c441a80787f881cb246bc9ea03f6c159585f929e399f5d888b80aa0a12da4b",
     "src/worker-client.js": "fadc1975f215946746f05b2b50a0c0124aab74ecc7e2b2c69f68860645102b25",
     "src/workers/todo.worker.js": "4c5ee566f7dcd4273ef26e24b4de0d41488d1182f405bec018a38b246309ec51",
@@ -84,7 +84,7 @@
     },
     "tasklines-board": {
       "document": "a0382cbc49243293a6ae8f281860df4bd8cf22790fc679271ea1a92982f57810",
-      "cover": "ef12b0a9c1ba70be8d83a26b2568fe05de4f7854eff819264a7f02ef5e0c6612"
+      "cover": "08c62c3accdb593f7ca8acd14c6aea24b0ce85e730a2071386950d753c8333dd"
     },
     "tasklines-agenda": {
       "document": "5310de03e48cb2db8c3049c657bbcd2ece6b376335593c268e94853f545363f5",
@@ -120,7 +120,7 @@
     },
     "tasklines-progress": {
       "document": "b5f699c93332c843c8ffdedddd468afbf28b01da795c9e8d99d31d4ba0df7a17",
-      "cover": "c96ddb1a0c5b17d24868b0a3872b2fba2ec784ac6e03b8800eeaffd84b750947"
+      "cover": "1a7905cb60493e200f119839fc4b93c7203f7bdfd8cf01d51a6bf77dda649415"
     },
     "gfm-basic": {
       "document": "8887302136d46f2c12fe4b549d7837deea3ea7e92a40209a817efe4607da0958",
@@ -140,7 +140,7 @@
     },
     "org-workshop": {
       "document": "857031fad2cc8154be8765b822eaef6b9cd51f44dceab00d8eb507192bc0fc1f",
-      "cover": "a52afac04b91f4e25e357e27ebaa9a8e300d0dc00b95f6884f791179b8a850c5"
+      "cover": "7e462c8102abbb8ab8842bdcc3f76558a2caab15b12ad8aa315e97ac0b39e05e"
     },
     "taskpaper-workshop": {
       "document": "a855591f1d0ebd94d7750046aa6dc1fe637cd9fb269fc1ed43ecffbaefd7af33",
@@ -152,11 +152,11 @@
     },
     "ical-workshop": {
       "document": "3887ecdb41ac4a99618b23a283aee02d70a04c120997377e26b7f99b2a12a77e",
-      "cover": "9e2431c888c3a406a0d711b70730a6732dc8e9824b2e36671969c9b3174b358a"
+      "cover": "e17a7024a560d42f8673f30f4f6d1333d1add9f2ec6796eef328476e94fa3784"
     },
     "mermaid-launch": {
       "document": "3b01fd56a4aa8ade5569d09fe4e1c38902f3bf168513978f990848105eb11041",
-      "cover": "9ffd1b2852d1ef6887f83cdcf59d9937943fd9fbb5d57270a013f10088ef9893"
+      "cover": "34ea68d1c338bb5c9b3d3559a7e2fd6d3a8c7f493932fc4cd7f4e396a5a58e1e"
     },
     "tasklines-problems": {
       "document": "8830c049399db250c2dea2b7e8a33a5bc46175ecc3bb0104b6acf1965c821fcf",

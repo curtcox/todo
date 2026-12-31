@@ -38,7 +38,7 @@ export const pictures = item => item.images.length ? h('span', { className: 'td-
 
 // The tick box. Cancelled tasks have none to tick.
 export function tick(task) {
-  const box = h('input', { type: 'checkbox', className: 'td-tick', 'aria-label': `Done: ${task.title}`, dataset: { tick: task.id } });
+  const box = h('input', { type: 'checkbox', className: 'td-tick', 'aria-label': `Done: ${task.title}`, dataset: { tick: task.id, keep: `tick ${task.id}` } });
   box.checked = task.status === 'done'; box.indeterminate = task.status === 'active'; box.disabled = task.state === 'cancelled';
   return box;
 }
@@ -53,7 +53,7 @@ export function blockerText(blocker, view) {
   }
 }
 // Opens the due date picker.
-const dueButton = (task, view) => h('button', { type: 'button', className: `td-chip td-due${task.due ? '' : ' is-unset'}`, dataset: { due: task.id }, 'aria-label': task.due ? `due ${dayLabel(task.due, view.today)}, change due date of ${task.title}` : `+ due: Set due date of ${task.title}` }, task.due ? ['due ', time(task.due, view.today)] : '+ due');
+const dueButton = (task, view) => h('button', { type: 'button', className: `td-chip td-due${task.due ? '' : ' is-unset'}`, dataset: { due: task.id, keep: `due ${task.id}` }, 'aria-label': task.due ? `due ${dayLabel(task.due, view.today)}, change due date of ${task.title}` : `+ due: Set due date of ${task.title}` }, task.due ? ['due ', time(task.due, view.today)] : '+ due');
 const chip = (kind, ...content) => h('span', { className: `td-chip is-${kind}` }, content);
 export function chips(task, view, { state = true } = {}) {
   const closed = isClosed(task), list = [];
