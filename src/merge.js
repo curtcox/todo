@@ -1,6 +1,7 @@
 import { parseDocument } from './pipeline.js';
 import { mergeDocuments } from '../vendor/fragment-kit-v0.12.1/src/core/merge.js';
 import { resolveFormat } from './formats/registry.js';
+import { STATUSES } from './model/states.js';
 // Combines two versions of a list that were both made from `base`. DOM-free.
 // The text is merged line by line, then read again as tasks: the result is used
 // only if it holds exactly the tasks both sides ended up with. Anything else is
@@ -30,13 +31,12 @@ export async function listChanges({ before, after }) {
     if (at < 0) at = gone.findIndex(item => item.title === task.title);
     if (at < 0) { lines.push(`Added: ${task.title}`); continue; }
     const [old] = gone.splice(at, 1);
-    lines.push(old.status !== task.status ? `${STATUS[task.status] ?? 'Changed'}: ${task.title}` : old.title !== task.title ? `Renamed: ${old.title} → ${task.title}` : `Changed: ${task.title}`);
+    lines.push(old.status !== task.status ? `${STATUSES[task.status].became}: ${task.title}` : old.title !== task.title ? `Renamed: ${old.title} → ${task.title}` : `Changed: ${task.title}`);
   }
   for (const task of gone) lines.push(`Removed: ${task.title}`);
   if (!lines.length && before.src !== after.src) lines.push('Text around the tasks changed.');
   return lines.length > 20 ? [...lines.slice(0, 20), `… and ${lines.length - 20} more`] : lines;
 }
-const STATUS = { done: 'Done', open: 'Reopened', active: 'Started', cancelled: 'Cancelled' };
 
 /** A list's tasks and people, each with a signature that does not depend on where it is. */
 async function read(doc, format) {

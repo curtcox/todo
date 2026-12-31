@@ -1,7 +1,7 @@
 import { h, image } from './dom.js';
 import { toDay } from '../model/dates.js';
+import { STATES } from '../model/states.js';
 // Pieces every view shares. `view` wraps a model with lookups.
-export const STATES = Object.freeze({ ready: 'Ready', active: 'In progress', blocked: 'Blocked', later: 'Not yet', done: 'Done', cancelled: 'Cancelled' });
 export const isClosed = task => task.state === 'done' || task.state === 'cancelled';
 
 export function viewOf(model) {
@@ -57,7 +57,7 @@ const dueButton = (task, view) => h('button', { type: 'button', className: `td-c
 const chip = (kind, ...content) => h('span', { className: `td-chip is-${kind}` }, content);
 export function chips(task, view, { state = true } = {}) {
   const closed = isClosed(task), list = [];
-  if (state && task.state !== 'ready' && task.state !== 'done') list.push(chip(task.state, STATES[task.state]));
+  if (state && task.state !== 'ready' && task.state !== 'done') list.push(chip(task.state, STATES[task.state].label));
   if (task.overdue) list.push(chip('overdue', 'Overdue'));
   if (task.due || (!closed && !task.source?.dateless)) list.push(dueButton(task, view));
   if (task.done) list.push(chip('date', 'done ', time(task.done, view.today)));
@@ -89,7 +89,7 @@ export function taskTable(tasks, view) {
   const links = task => [...task.dependsOn.map(dep => view.byId.get(dep.id).title), ...task.blockers.filter(item => item.kind === 'capability').map(item => view.byId.get(item.id).title)];
   return h('details', { className: 'td-as-table' }, h('summary', {}, 'As a table'), h('div', { className: 'td-scroll', tabindex: '0', role: 'region', 'aria-label': 'Table' }, h('table', { className: 'td-table' },
     h('thead', {}, h('tr', {}, ['Task', 'State', 'Start', 'Due', 'Done', 'Waits for'].map(text => h('th', { scope: 'col' }, text)))),
-    h('tbody', {}, tasks.map(task => h('tr', { dataset: at(task.source) }, h('th', { scope: 'row' }, task.title, ' ', sourceButton(task)), h('td', {}, STATES[task.state], task.overdue ? ', overdue' : ''), [task.start, task.due, task.done].map(date => h('td', {}, date ?? '–')), h('td', {}, links(task).join(', ') || '–')))))));
+    h('tbody', {}, tasks.map(task => h('tr', { dataset: at(task.source) }, h('th', { scope: 'row' }, task.title, ' ', sourceButton(task)), h('td', {}, STATES[task.state].label, task.overdue ? ', overdue' : ''), [task.start, task.due, task.done].map(date => h('td', {}, date ?? '–')), h('td', {}, links(task).join(', ') || '–')))))));
 }
 // What a drawing's colors mean, for the states it shows.
 const COLORS = [['ready', 'Ready'], ['active', 'In progress'], ['blocked', 'Blocked or not yet'], ['done', 'Done or cancelled']], GROUP = { later: 'blocked', cancelled: 'done' };

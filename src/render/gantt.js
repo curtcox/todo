@@ -1,6 +1,7 @@
 import { h, s } from './dom.js';
 import { addDays, toDay, fromDay, weekday } from '../model/dates.js';
-import { at, inline, hint, legend, nothing, taskTable, STATES } from './shared.js';
+import { at, inline, hint, legend, nothing, taskTable } from './shared.js';
+import { STATES } from '../model/states.js';
 // Bars between the dates the source states, arrows for what waits for what.
 // A task missing a date is listed instead of given an invented one.
 const ROW = 32, TOP = 26, MAX_WIDTH = 8000;
@@ -24,7 +25,7 @@ export function renderGantt(view) {
   else for (let day = first; day <= last; day++) if (weekday(fromDay(day)) === 0) ticks.push(fromDay(day));
   const shape = ({ task, from, to, bar }, index) => {
     const y = mid(index), state = `td-bar is-${task.state}${task.overdue ? ' is-overdue' : ''}`;
-    const title = s('title', {}, `${task.title}: ${STATES[task.state]}${task.overdue ? ', overdue' : ''}${task.start ? `, starts ${task.start}` : ''}${task.due ? `, due ${task.due}` : ''}${task.done ? `, done ${task.done}` : ''}`);
+    const title = s('title', {}, `${task.title}: ${STATES[task.state].label}${task.overdue ? ', overdue' : ''}${task.start ? `, starts ${task.start}` : ''}${task.due ? `, due ${task.due}` : ''}${task.done ? `, done ${task.done}` : ''}`);
     return s('g', { class: 'td-mark' }, title, bar ? s('rect', { class: state, x: x(from), y: y - 8, width: Math.max(6, x(to) - x(from)), height: 16, rx: 4 }) : s('path', { class: state, d: `M${x(from + .5)},${y - 8}l8,8l-8,8l-8,-8z` }));
   };
   const edge = (from, to, kind) => {

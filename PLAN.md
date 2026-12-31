@@ -56,6 +56,7 @@ index.html  gallery.html
 src/app.js, config.js, document.js     wiring and the document type
 src/formats/<id>/{parse,edit,serialize}.js   one folder per format; registry.js detects
 src/model/task.js                      the task model and its validation
+src/model/states.js                    every status and state, and the words for them
 src/analyze/                           states, roll-up, graph, capabilities, availability
 src/render/                            one file per view; DOM only through dom.js
 src/editor/  src/workers/              Ace and its modes; parsing and analysis off-thread

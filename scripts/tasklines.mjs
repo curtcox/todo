@@ -47,6 +47,7 @@ import { editDocument, addTask } from '../src/edit/index.js';
 import { archiveTasks, archivable, archiveProblems } from '../src/edit/archive.js';
 import { NAME } from '../src/formats/fields.js';
 import { normalize, LAYOUTS, SHOW } from '../src/document.js';
+import { STATUSES, STATES } from '../src/model/states.js';
 import { FORMAT_IDS } from '../src/formats/registry.js';
 import { isDate, localToday, addDays } from '../src/model/dates.js';
 import { isFinished } from '../src/model/task.js';
@@ -196,7 +197,6 @@ export function findTask(model, ref) {
   return model.tasks.find(task => task.key === text) ?? null;
 }
 
-const STATUS = { open: '[ ]', active: '[/]', done: '[x]', cancelled: '[-]' };
 const hours = value => value < 1 ? `${Math.round(value * 60)}m` : `${Number(value.toFixed(2))}h`;
 const quoted = name => /\s/.test(name) ? `"${name}"` : name;
 // The plain data an agent needs about a task, without source offsets.
@@ -212,7 +212,7 @@ function line(file, item) {
   const fields = [item.name && `^${item.name}`, item.who.length && `who:${item.who.join(',')}`, item.needs.length && `needs:${item.needs.map(quoted).join(',')}`,
     item.due && `due:${item.due}`, item.estimate !== null && `est:${hours(item.estimate)}`, item.priority && (['high', 'low'].includes(item.priority) ? `!${item.priority}` : `priority:${item.priority}`), item.overdue && '(overdue)', item.dueAgain && `(repeats, due again since ${item.dueAgain})`,
     item.parent && `(part of ${item.parent.name ? `^${item.parent.name}` : `“${item.parent.title}”`})`].filter(Boolean);
-  return `${file}:${item.line}: ${STATUS[item.status] ?? `[${item.status}]`} ${item.title}${fields.length ? ' ' + fields.join(' ') : ''}`;
+  return `${file}:${item.line}: [${STATUSES[item.status].box}] ${item.title}${fields.length ? ' ' + fields.join(' ') : ''}`;
 }
 const named = item => `${item.name ? `^${item.name} ` : ''}“${item.title}” (line ${item.line}, ${item.state})`;
 
@@ -266,7 +266,6 @@ export function freeName(title, model, used = []) {
 }
 
 class Refusal extends Error {}
-const STATE_WORDS = { done: 'done', cancelled: 'cancelled', later: 'not started yet', blocked: 'held up', active: 'in progress', ready: 'ready' };
 // What to change for each command, after checking the edit makes sense.
 // Returns { changes } or { unchanged: reason }.
 function plan(command, model, task, { who, note, force, until, after }) {
@@ -290,7 +289,7 @@ function plan(command, model, task, { who, note, force, until, after }) {
       changes.push(renew ? { kind: 'renew' } : { kind: 'status', value });
     }
   } else if (command === 'release') {
-    check(task.status !== 'active', `“${task.title}” is not in progress; it is ${STATE_WORDS[task.state]}.`);
+    check(task.status !== 'active', `“${task.title}” is not in progress; it is ${STATES[task.state].word}.`);
     if (task.status === 'active') changes.push({ kind: 'status', value: 'open' });
     if (who && task.assignees.includes(who)) changes.push({ kind: 'who', value: others });
   }
@@ -309,7 +308,7 @@ function plan(command, model, task, { who, note, force, until, after }) {
   }
   if (note) changes.push({ kind: 'note', value: note });
   if (!changes.length && command === 'done' && task.recurrence) return { unchanged: `“${task.title}” repeats, and was already done today.` };
-  if (!changes.length) return { unchanged: `“${task.title}” is already ${command === 'start' ? 'in progress' : STATE_WORDS[task.state]}.` };
+  if (!changes.length) return { unchanged: `“${task.title}” is already ${command === 'start' ? 'in progress' : STATES[task.state].word}.` };
   return { changes };
 }
 

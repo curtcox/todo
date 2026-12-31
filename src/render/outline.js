@@ -1,5 +1,6 @@
 import { h } from './dom.js';
-import { tick, inline, chips, pictures, waiting, progress, at, sourceButton, nothing, STATES } from './shared.js';
+import { tick, inline, chips, pictures, waiting, progress, at, sourceButton, nothing } from './shared.js';
+import { STATES } from '../model/states.js';
 // The whole–part tree, under its section headings. When filtered, the tasks a
 // match is part of are shown too.
 export function renderOutline(view) {
@@ -11,7 +12,7 @@ export function renderOutline(view) {
       h('div', { className: 'td-row', dataset: at(task.source) },
         tick(task),
         h('div', { className: 'td-main' },
-          h('div', { className: 'td-line' }, h('span', { className: 'td-title' }, inline(task.title) ), h('span', { className: 'td-sr' }, ` (${STATES[task.state]})`), progress(task), chips(task, view)),
+          h('div', { className: 'td-line' }, h('span', { className: 'td-title' }, inline(task.title) ), h('span', { className: 'td-sr' }, ` (${STATES[task.state].label})`), progress(task), chips(task, view)),
           waiting(task, view), task.notes ? h('p', { className: 'td-notes' }, inline(task.notes)) : null),
         pictures(task), sourceButton(task)),
       children.length ? h('ul', { className: 'td-list' }, children.map(row)) : null);

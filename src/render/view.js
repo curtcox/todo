@@ -9,7 +9,7 @@ import { renderGantt } from './gantt.js';
 import { renderGraph } from './graph.js';
 import { renderCapabilities, renderWorkload } from './people.js';
 // Draws a model into the Tasks panel, with any problems listed below it.
-const LAYOUTS = { outline: renderOutline, board: renderBoard, agenda: renderAgenda, calendar: renderCalendar, gantt: renderGantt, graph: renderGraph, capabilities: renderCapabilities, workload: renderWorkload, progress: renderProgress };
+export const RENDERERS = { outline: renderOutline, board: renderBoard, agenda: renderAgenda, calendar: renderCalendar, gantt: renderGantt, graph: renderGraph, capabilities: renderCapabilities, workload: renderWorkload, progress: renderProgress };
 export function renderView(model, container, ui = {}) {
   const view = viewOf(model), { done, total } = model.progress;
   const summary = total ? h('p', { className: 'td-summary' }, h('progress', { value: done, max: total, 'aria-label': 'Overall progress' }), ` ${done} of ${total} done`) : null;
@@ -20,7 +20,7 @@ export function renderView(model, container, ui = {}) {
   const held = container.contains(document.activeElement) ? document.activeElement.dataset : {}, label = held.month && document.activeElement.getAttribute('aria-label');
   const before = held.tick || held.due ? [...container.querySelectorAll('.td-tick')].indexOf(document.activeElement.closest('.td-row, .td-card')?.querySelector('.td-tick')) : 0;
   const { scrollTop, scrollLeft } = container, scrolled = ['.td-graph', '.td-gantt-chart', '.td-board'].map(name => [name, container.querySelector(name)?.scrollLeft]);
-  container.replaceChildren(...[h('header', { className: 'td-head' }, model.title ? h('h3', { className: 'td-doc-title' }, model.title) : null, summary), LAYOUTS[model.layout](view, ui), problems].filter(Boolean));
+  container.replaceChildren(...[h('header', { className: 'td-head' }, model.title ? h('h3', { className: 'td-doc-title' }, model.title) : null, summary), RENDERERS[model.layout](view, ui), problems].filter(Boolean));
   Object.assign(container.dataset, { format: model.format, layout: model.layout, show: model.show });
   Object.assign(container, { scrollTop, scrollLeft });
   for (const [name, left] of scrolled) { const node = left && container.querySelector(name); if (node) node.scrollLeft = left; }

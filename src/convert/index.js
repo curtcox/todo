@@ -1,6 +1,7 @@
 import { parseDocument } from '../pipeline.js';
 import { loadParser } from '../formats/parsers.js';
 import { finishModel } from '../model/task.js';
+import { STATUSES } from '../model/states.js';
 import { outline, level, interval } from './shared.js';
 import { toMarkdown } from './markdown.js';
 import { toTodotxt, toTaskpaper, toXit } from './plain.js';
@@ -30,25 +31,25 @@ export function facts(model) {
 }
 const LABELS = { title: 'Wording of titles', parent: 'Which tasks are part of which', dependsOn: 'What tasks wait for', created: 'Creation dates', start: 'Start dates', due: 'Due dates', done: 'Completion dates', priority: 'Priorities', estimate: 'Estimates',
   recurrence: 'Repeats', needs: 'Capabilities needed', gives: 'Capabilities given', assignees: 'Who does what', tags: 'Tags', refs: 'Evidence references', images: 'Pictures', alt: 'Picture descriptions', notes: 'Notes', waits: 'Whether tasks wait for their parts' };
-const STATUS = { open: 'open', active: 'in progress', done: 'done', cancelled: 'cancelled', question: 'in question' };
 export function compare(before, after) {
   const a = facts(before), b = facts(after), losses = [];
   if (a.tasks.length !== b.tasks.length) return [`The result has ${b.tasks.length} tasks instead of ${a.tasks.length}. Check it before using it.`];
-  if (a.title !== b.title) losses.push(a.sections.length === 0 && b.sections.length === 1 && b.sections[0] === a.title ? 'Title (it becomes a heading)' : 'Title');
-  else if (!same(a.sections, b.sections)) losses.push('Section headings');
-  if (a.title !== b.title && a.sections.length && !same(a.sections, b.sections)) losses.push('Section headings');
+  const heading = a.title !== b.title && !a.sections.length && same(b.sections, [a.title]);
+  if (a.title !== b.title) losses.push(heading ? 'Title (it becomes a heading)' : 'Title');
+  if (!heading && !same(a.sections, b.sections)) losses.push('Section headings');
   const missing = a.people.filter((person, at) => !same(person, b.people[at])).length;
   if (missing || a.people.length !== b.people.length) losses.push(`People, and when they are free (${a.people.length})`);
-  const count = key => a.tasks.filter((task, at) => !same(task[key], b.tasks[at][key])).length, tasks = number => `${number} ${number === 1 ? 'task' : 'tasks'}`;
+  // Pictures that changed take their descriptions with them, so only a kept picture can lose its own.
+  const differs = key => (task, at) => !same(task[key], b.tasks[at][key]) && (key !== 'alt' || same(task.images, b.tasks[at].images));
+  const tasks = number => `${number} ${number === 1 ? 'task' : 'tasks'}`;
   const moves = new Map();
-  a.tasks.forEach((task, at) => { const now = b.tasks[at].status; if (task.status !== now) { const key = `${STATUS[task.status]}|${STATUS[now]}`; moves.set(key, (moves.get(key) ?? 0) + 1); } });
+  a.tasks.forEach((task, at) => { const now = b.tasks[at].status; if (task.status !== now) { const key = `${STATUSES[task.status].word}|${STATUSES[now].word}`; moves.set(key, (moves.get(key) ?? 0) + 1); } });
   for (const [key, number] of moves) { const [was, now] = key.split('|'); losses.push(`${number} ${was} ${number === 1 ? 'task becomes' : 'tasks become'} ${now}`); }
   for (const [key, label] of Object.entries(LABELS)) {
-    if (key === 'alt' && count('images')) continue;
-    const number = count(key);
+    const lost = a.tasks.filter(differs(key)), number = lost.length;
     if (!number) continue;
     // Something put where the source said nothing is worth saying separately.
-    const added = a.tasks.filter((task, at) => [null, false].includes(task[key]) && !same(task[key], b.tasks[at][key])).length;
+    const added = lost.filter(task => [null, false].includes(task[key])).length;
     losses.push(`${label} (${tasks(number)}${added ? added === number ? ', added' : `, ${added} of them added` : ''})`);
   }
   return losses;

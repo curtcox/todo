@@ -1,7 +1,8 @@
 import { parseMarkdown, wordPattern } from './parse.js';
+import { STATUSES } from '../../model/states.js';
 import { TASK_FIELDS, NAME, readField, readReferences } from '../fields.js';
 const { id, img: _img, ...FIELDS } = TASK_FIELDS, TAG = String.raw`#[\p{L}][\p{L}\p{N}_/-]*`;
-const BOXES = { ' ': 'open', x: 'done', X: 'done' }, ALL_BOXES = { ...BOXES, '/': 'active', '-': 'cancelled' };
+const BOXES = { ' ': 'open', x: 'done', X: 'done' }, ALL_BOXES = { ...BOXES, ...Object.fromEntries(Object.entries(STATUSES).filter(([, { box }]) => box).map(([status, { box }]) => [box, status])) };
 const TASKLINES_FIELDS = { ...FIELDS, ref: ['refs', readReferences, true] };
 const TASKLINES = { boxes: ALL_BOXES, people: true, fields: TASKLINES_FIELDS, word: wordPattern(TASKLINES_FIELDS, [String.raw`\^${NAME}`, TAG, '!high', '!low']) };
 

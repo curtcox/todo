@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { convertDocument, WRITERS } from '../../src/convert/index.js';
+import { convertDocument, compare, WRITERS } from '../../src/convert/index.js';
 import { parseDocument } from '../../src/pipeline.js';
 import { normalize } from '../../src/document.js';
+import { emptyTask, finishModel } from '../../src/model/task.js';
 import { examples } from '../../src/examples.js';
 import { FORMATS } from '../../src/formats/registry.js';
 const on = { today: '2027-03-05' };
@@ -70,4 +71,17 @@ test('iCalendar lines are folded at 75 bytes and dependencies follow RFC 9253', 
   const { src } = await convert(`- [ ] ${'é🪚'.repeat(60)} ^a\n- [ ] B after:a+3d\n- [ ] C after:a`, 'ical');
   for (const line of src.split('\n')) assert.ok(Buffer.byteLength(line) <= 75, line);
   assert.match(src, /UID:a\n[\s\S]*RELATED-TO;RELTYPE=FINISHTOSTART;GAP=P3D:b\n[\s\S]*UID:b\n/); assert.match(src, /UID:c\n[\s\S]*RELATED-TO;RELTYPE=DEPENDS-ON:a/);
+});
+test('a lost picture description is reported even when another picture is lost', () => {
+  const task = (title, images) => ({ ...emptyTask(), title, images });
+  const model = tasks => ({ ...finishModel({ title: '', sections: [], people: [], tasks }) });
+  const kept = { url: 'https://e.org/a.png', alt: 'A bench' }, gone = { url: 'https://e.org/b.png', alt: 'A bed' };
+  assert.deepEqual(compare(model([task('a', [kept]), task('b', [gone])]), model([task('a', [{ ...kept, alt: '' }]), task('b', [])])),
+    ['Pictures (1 task)', 'Picture descriptions (1 task)']);
+});
+test('headings that appear from nowhere are reported', () => {
+  const model = (title, sections) => finishModel({ title, sections, people: [], tasks: sections.map((_, section) => ({ ...emptyTask(), title: `t${section}`, section })) });
+  const before = finishModel({ title: 'Plan', sections: [], people: [], tasks: [{ ...emptyTask(), title: 't0' }] });
+  assert.deepEqual(compare(before, model('', [{ title: 'Plan' }])), ['Title (it becomes a heading)']);
+  assert.deepEqual(compare(before, model('', [{ title: 'Other' }])), ['Title', 'Section headings']);
 });

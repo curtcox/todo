@@ -1,5 +1,6 @@
 import { h, s } from './dom.js';
-import { at, hint, legend, taskTable, STATES, nothing } from './shared.js';
+import { at, hint, legend, taskTable, nothing } from './shared.js';
+import { STATES } from '../model/states.js';
 // What waits for what, left to right. Positions come from src/analyze/graph.js.
 const MARKS = { done: '✓ ', cancelled: '✕ ', active: '… ', blocked: '⛔ ', later: '◷ ', ready: '' }, PAD = 10;
 export function renderGraph(view) {
@@ -14,7 +15,7 @@ export function renderGraph(view) {
   }).join('');
   const width = graph.width + PAD * 2, height = graph.height + PAD * 2;
   const nodes = graph.nodes.map(item => { const task = view.byId.get(item.id);
-    return h('div', { className: `td-node is-${task.state}${task.overdue ? ' is-overdue' : ''}`, dataset: at(task.source), vars: { '--x': `${item.x + PAD}px`, '--y': `${item.y + PAD}px`, '--w': `${node.width}px`, '--h': `${node.height}px` }, title: `${task.title}: ${STATES[task.state]}${task.overdue ? ', overdue' : ''}` },
+    return h('div', { className: `td-node is-${task.state}${task.overdue ? ' is-overdue' : ''}`, dataset: at(task.source), vars: { '--x': `${item.x + PAD}px`, '--y': `${item.y + PAD}px`, '--w': `${node.width}px`, '--h': `${node.height}px` }, title: `${task.title}: ${STATES[task.state].label}${task.overdue ? ', overdue' : ''}` },
       h('span', { className: 'td-node-title' }, MARKS[task.state], task.title), view.path(task).length ? h('span', { className: 'td-path' }, view.path(task).at(-1)) : null); });
   const notes = [graph.edges.some(edge => edge.kind === 'capability') ? 'Dashed lines: one task gives what the other needs.' : '', graph.edges.some(edge => edge.back) ? 'Red lines close a loop.' : '', graph.alone ? `${graph.alone} unlinked ${graph.alone === 1 ? 'task is' : 'tasks are'} not drawn.` : ''].filter(Boolean).join(' ');
   return h('div', {},
