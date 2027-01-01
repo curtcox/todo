@@ -1,20 +1,23 @@
 // Edits to Markdown checklists, as replacements in the source text.
 const DATED = { tasklines: { due: 'due:', done: 'done:' }, gfm: { due: 'due:' }, obsidian: { due: '📅 ', done: '✅ ' } };
 const BOX = { done: 'x', open: ' ', active: '/', cancelled: '-' };
-export const markdownEditor = flavor => (src, task, change, today) => {
-  const { source } = task, marks = DATED[flavor];
-  if (change.kind === 'due') return field(src, source, 'due', change.value, marks.due);
-  if (change.kind === 'start') return field(src, source, 'start', change.value, 'start:');
-  // after: may be repeated, so another one is added rather than the first rewritten.
-  if (change.kind === 'after') return [{ from: source.end, to: source.end, text: ` after:${change.value}` }];
-  if (change.kind === 'who') return field(src, source, 'who', change.value.join(','), 'who:');
-  if (change.kind === 'note') return [note(src, source, change.value.trim())];
-  if (change.kind === 'renew') change = { kind: 'status', value: 'done' };
-  const box = { from: source.box, to: source.box + 1, text: BOX[change.value] };
+function box(src, source, value, today, marks) {
   // Formats without completion dates only get their box ticked.
-  const date = change.value === 'done' ? marks.done && today : null;
-  return [box, ...(date === undefined ? [] : field(src, source, 'done', date, marks.done))];
+  const date = value === 'done' ? marks.done && today : null;
+  return [{ from: source.box, to: source.box + 1, text: BOX[value] }, ...(date === undefined ? [] : field(src, source, 'done', date, marks.done))];
+}
+// Kind of edit (see KINDS) → (src, source, value, today, marks) → replacements.
+const EDITS = {
+  status: box,
+  renew: (src, source, _value, today, marks) => box(src, source, 'done', today, marks),
+  due: (src, source, value, _today, marks) => field(src, source, 'due', value, marks.due),
+  start: (src, source, value) => field(src, source, 'start', value, 'start:'),
+  // after: may be repeated, so another one is added rather than the first rewritten.
+  after: (_src, source, value) => [{ from: source.end, to: source.end, text: ` after:${value}` }],
+  who: (src, source, value) => field(src, source, 'who', value.join(','), 'who:'),
+  note: (src, source, value) => [note(src, source, value.trim())],
 };
+export const markdownEditor = flavor => (src, { source }, change, today) => EDITS[change.kind](src, source, change.value, today, DATED[flavor]);
 // Sets, replaces or removes one field of a task.
 export function field(src, source, key, value, mark, close = '') {
   const span = source.fields[key];

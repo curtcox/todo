@@ -5,6 +5,8 @@ import { convertDocument, WRITERS } from '../../src/convert/index.js';
 import { parseDocument } from '../../src/pipeline.js';
 import { normalize } from '../../src/document.js';
 import { examples } from '../../src/examples.js';
+import { EDITORS } from '../../src/formats/editors.js';
+import { KINDS } from '../../src/edit/kinds.js';
 const TODAY = '2027-03-05';
 const edit = async (src, index, kind, value, format = 'auto') => (await editDocument(normalize({ src, todo: { format } }), `t${index}`, { kind, value }, TODAY)).src;
 
@@ -203,4 +205,26 @@ test('notes, assignees and new tasks on random text are right or refused', async
     for (const attempt of tries) try { await attempt(); made++; } catch (error) { assert.match(error.message, /not made|not added|already used/, JSON.stringify(src)); }
   }
   assert.ok(made > 500, `only ${made} edits were made`);
+});
+test('every kind of edit is refused when its editor changes anything else, or not enough', async () => {
+  const src = '- [ ] A ^a\n- [ ] B ^b\n  a note\n- [ ] C every:1w ^c\n', good = EDITORS.tasklines;
+  const asked = { status: [1, 'done'], due: [1, '2027-02-02'], start: [1, '2027-02-02'], after: [1, 'a'], who: [1, ['ann']], note: [1, 'more'], renew: [2] };
+  assert.deepEqual(Object.keys(asked).sort(), Object.keys(KINDS).sort());
+  const spoil = (find, put) => { const from = src.indexOf(find); return { from, to: from + find.length, text: put }; };
+  try {
+    for (const [kind, [index, value]] of Object.entries(asked)) {
+      EDITORS.tasklines = good; await edit(src, index, kind, value, 'tasklines');
+      const title = index === 1 ? 'B' : 'C';
+      for (const [bad, why] of [
+        [spoil(` ${title} `, ` ${title}${title} `), /would not read back as asked/],
+        [spoil(' A ', ' AA '), /changed more than this task/],
+      ]) {
+        EDITORS.tasklines = (...args) => [...good(...args), bad];
+        await assert.rejects(edit(src, index, kind, value, 'tasklines'), why, kind);
+      }
+      EDITORS.tasklines = () => [];
+      await assert.rejects(edit(src, index, kind, value, 'tasklines'), /would not read back as asked/, kind);
+    }
+  }
+  finally { EDITORS.tasklines = good; }
 });

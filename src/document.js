@@ -1,8 +1,9 @@
 import { FORMAT_IDS } from './formats/registry.js';
 import { isDate } from './model/dates.js';
+import { LAYOUT_LABELS } from './model/layouts.js';
 // The todo document: text source plus app-owned presentation choices. Envelope
 // `format` is kit metadata, so the list's own format lives in `todo.format`.
-export const LAYOUTS = Object.freeze(['outline', 'board', 'agenda', 'calendar', 'gantt', 'graph', 'capabilities', 'workload', 'progress']);
+export const LAYOUTS = Object.freeze(Object.keys(LAYOUT_LABELS));
 export const SHOW = Object.freeze(['all', 'todo', 'done']);
 export const DEFAULTS = Object.freeze({ format: 'auto', layout: 'outline', show: 'all', today: null, weekStart: 1 });
 

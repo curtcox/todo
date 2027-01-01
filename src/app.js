@@ -9,6 +9,7 @@ import { createTodoWorker } from './worker-client.js';
 import { difference } from './edit/index.js';
 import { createDuePicker } from './due-picker.js';
 import { localToday } from './model/dates.js';
+import { LAYOUT_LABELS } from './model/layouts.js';
 import { createConvertDialog, downloadSource } from './convert-dialog.js';
 import { standalonePage } from './export.js';
 import { createEditor } from './editor/index.js';
@@ -23,6 +24,7 @@ const source = createEditor(document.getElementById('source'), { onInput: () => 
 const format = document.getElementById('format');
 for (const { id, label } of FORMATS) format.append(element('option', label, { value: id }));
 const layout = document.getElementById('layout'), show = document.getElementById('show');
+for (const [id, label] of Object.entries(LAYOUT_LABELS)) layout.append(element('option', label, { value: id }));
 const view = document.getElementById('todo-view'), status = document.getElementById('app-status');
 const workspace = document.getElementById('workspace');
 let current = type.normalize(examples[0].document);

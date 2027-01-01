@@ -14,13 +14,15 @@ and `vendor/fragment-kit-v0.12.1/docs/contracts.md`.
 - `src/convert/` writes models in each format; a format also needs a writer there. Losses
   are found by reading the result back, never declared by a writer.
 - `src/edit/` makes quick edits and adds tasks. Its re-read check must never be weakened.
-  Which edits each format can make is `EDIT_KINDS` in `src/formats/editors.js`.
+  Each kind of edit is described in `src/edit/kinds.js`; which ones a format can make is
+  `EDIT_KINDS` in `src/formats/editors.js`.
 - `src/pipeline.js` turns a document into a plain-data model: a parser
   (`src/formats/parsers.js`), then `src/model/task.js`, then `src/analyze/`. It runs in
   `src/workers/todo.worker.js` through `src/worker-client.js`. All of it is DOM-free.
-- `src/formats/fields.js` reads the `key:value` fields every format shares.
+- `src/formats/fields.js` reads the `key:value` fields every format shares. Detection, highlighting
+  and what the AI is told are built from its `TASK_FIELDS`.
 - `src/render/` draws models, one file per view. Build DOM only with `h()` from `dom.js`.
-  A new view is added to `view.js`, `LAYOUTS` in `document.js`, and the menu in `index.html`.
+  A new view is added to `view.js` and `src/model/layouts.js`, which the menu and settings come from.
 - `src/editor/` is Ace in strict-CSP mode (its CSS is linked from `index.html`), or a
   textarea if Ace fails. Its API is `todoEditor` on `#source`; browser tests use
   `tests/browser/editor.js`. Each format needs a mode in `modes.js`.

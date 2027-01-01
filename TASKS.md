@@ -97,15 +97,18 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md). Check it with
   Done 2026-12-31: tests/unit/registration.test.js checks editors, edit kinds, writers, highlighting, parsers, guides and examples for each format, and the renderer, menu option and example for each view.
 - [ ] Give each format one descriptor module ^format-modules after:registration-test needs:js
   src/formats/<id>/ exports id, label, mime, parse, edit, write, mode; registry.js gathers them instead of parallel maps in parsers.js, editors.js, convert/index.js, modes.js.
-- [ ] Build field-name lists from TASK_FIELDS ^field-lists after:registration-test needs:js
+- [x] Build field-name lists from TASK_FIELDS ^field-lists after:registration-test needs:js done:2026-12-31
   Field names are copied by hand into the FIELD regex (registry.js), highlighting rules (modes.js) and DESCRIBE (ai-type.js).
-- [ ] Build the view menu and view list from one table ^view-table after:registration-test needs:js
+  Done 2026-12-31: detection, highlighting and the AI's description are built from TASK_FIELDS (WORD_FIELDS). created: is now described to the AI, and done: and every: are colored in todo.txt. Test: every field is found, colored and described.
+- [x] Build the view menu and view list from one table ^view-table after:registration-test needs:js done:2026-12-31
   LAYOUTS in document.js, the LAYOUTS map in render/view.js, the options in index.html and DESCRIBE each list the views; the format menu is already built from FORMATS.
+  Done 2026-12-31: src/model/layouts.js names every view once; the menu, the settings check and the AI's description come from it. RENDERERS holds the drawings, and a test holds the two together.
 - [x] Keep task statuses and their words in one table ^status-table needs:js done:2026-12-31
   Status words: STATUS in convert/index.js and merge.js, STATUS and STATE_WORDS in scripts/tasklines.mjs, STATES in render/shared.js; boxes also in markdown/flavors.js.
   Done 2026-12-31: src/model/states.js holds STATUSES and STATES with the words for the app, the loss report, the change list and the command line. The box marks of Markdown come from it too.
-- [ ] Make edit kinds a table ^edit-kind-table after:registration-test needs:js
+- [x] Make edit kinds a table ^edit-kind-table after:registration-test needs:js done:2026-12-31
   A kind is described in a comment, gated in EDIT_KINDS, checked in an if/else in onlyChanged and switched on in each editor. Keep the re-read check as strict as now.
+  Done 2026-12-31: src/edit/kinds.js describes each kind, what it must read back as and when it is refused. The check is as strict as before: 3,547 edits across the examples give the same result, and a test spoils every kind's editor and sees it refused.
 - [ ] Move format detection next to each format ^detect-per-format after:format-modules needs:js,tests
   detect() in registry.js is an ordered cascade holding other formats' regexes (ORG, TASKPAPER, OBSIDIAN); make each format's test and the order explicit.
 - [x] Let each view keep its own focus and scroll on redraw ^view-restore needs:js,tests done:2026-12-31

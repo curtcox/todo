@@ -1,27 +1,18 @@
 import { EDITORS, ADDERS, EDIT_KINDS, editKind } from '../formats/editors.js';
 import { parseDocument } from '../pipeline.js';
 import { formatLabel } from '../formats/registry.js';
-// Quick edits. change is one of
-//   { kind: 'status', value: 'done' | 'open' | 'active' | 'cancelled' }
-//   { kind: 'due', value: date | null }
-//   { kind: 'start', value: date | null }
-//   { kind: 'after', value: name }       makes a task wait for another in its list
-//   { kind: 'who', value: [name…] }      sets who a task is assigned to
-//   { kind: 'note', value: text }        adds one line to a task's notes
-//   { kind: 'renew' }                    ticks a repeating task again: done, today
-// Every format can tick, untick and set due dates; the rest are listed in EDIT_KINDS.
+import { KINDS } from './kinds.js';
+// Quick edits. KINDS describes each kind of change, and EDIT_KINDS says which
+// formats can make it: every one can tick, untick and set due dates.
 // The edited text is read again, and the edit is refused unless the one task
 // changed as asked and nothing else did.
 export async function editDocument(doc, id, change, today) {
   const { format, model } = await parseDocument(doc), task = model.tasks.find(item => item.id === id);
   if (!task) throw new Error('That task is no longer there.');
-  if (change.kind === 'renew' && !task.recurrence) throw new Error('Only a repeating task is renewed. Tick it instead.');
-  if (change.kind === 'renew' && !EDIT_KINDS[format].has('renew')) throw new Error(`Repeating tasks cannot be renewed in ${formatLabel(format)} lists here, because formats differ on what happens next. Edit the source instead.`);
-  if (!EDIT_KINDS[format].has(editKind(change))) throw new Error(`${formatLabel(format)} lists cannot have this edit made here. Edit the source instead.`);
-  if (change.kind === 'status' && change.value !== 'active' && task.recurrence) throw new Error('Repeating tasks cannot be ticked here yet, because formats differ on what happens next. Edit the source instead.');
-  if (change.kind === 'note' && (typeof change.value !== 'string' || !change.value.trim() || /[\r\n]/.test(change.value))) throw new Error('A note must be one line of text.');
-  const wanted = change.kind === 'after' ? model.tasks.find(item => item.key === change.value) : null;
-  if (change.kind === 'after' && (!wanted || wanted.id === id)) throw new Error(wanted ? 'A task cannot wait for itself.' : `No task is named “${change.value}”.`);
+  const kind = Object.hasOwn(KINDS, change.kind) ? KINDS[change.kind] : {}, label = formatLabel(format);
+  if (!EDIT_KINDS[format].has(editKind(change))) throw new Error(kind.missing?.(task, label) ?? `${label} lists cannot have this edit made here. Edit the source instead.`);
+  const refusal = kind.refusal?.(task, change.value, model);
+  if (refusal) throw new Error(refusal);
   const edits = EDITORS[format](doc.src, task, change, today);
   const src = applyEdits(doc.src, edits);
   const after = await parseDocument({ ...doc, src });
@@ -61,16 +52,9 @@ function onlyChanged(before, after, id, change, today) {
   for (const [index, task] of before.tasks.entries()) {
     const now = after.tasks[index];
     if (task.id !== id) { if (plain(task) !== plain(now)) return OTHERS; continue; }
-    const same = (property, empty, wanted) => JSON.stringify(now[property]) === JSON.stringify(wanted) && plain({ ...task, [property]: empty }) === plain({ ...now, [property]: empty });
-    if (change.kind === 'due') target = same('due', null, change.value);
-    else if (change.kind === 'start') target = same('start', null, change.value);
-    else if (change.kind === 'after') { const other = before.tasks.find(item => item.key === change.value); target = same('dependsOn', [], [...task.dependsOn, { id: other.id, type: 'FS', lag: 0 }]); }
-    else if (change.kind === 'who') target = same('assignees', [], change.value);
-    else if (change.kind === 'note') target = same('notes', '', task.notes ? `${task.notes}\n${change.value.trim()}` : change.value.trim());
-    else {
-      const rest = item => plain({ ...item, status: null, done: null });
-      target = (change.kind === 'renew' ? now.status === 'done' && now.done === today : now.status === change.value) && rest(task) === rest(now);
-    }
+    const { wants, loose = [] } = KINDS[change.kind], wanted = wants(task, change.value, { tasks: before.tasks, today });
+    const rest = item => plain({ ...item, ...Object.fromEntries([...Object.keys(wanted), ...loose].map(key => [key, null])) });
+    target = Object.entries(wanted).every(([key, value]) => JSON.stringify(now[key]) === JSON.stringify(value)) && rest(task) === rest(now);
   }
   return target || 'the task would not read back as asked';
 }

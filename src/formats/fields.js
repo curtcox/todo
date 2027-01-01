@@ -56,13 +56,16 @@ function away(text) {
 }
 function image(text) { const checked = checkImageURL(text); if (!checked.ok) throw new Error(checked.message); return [{ url: checked.url, alt: '' }]; }
 
-// field name → [model property, reader, adds together when repeated]
+// field name → [model property, reader, adds together when repeated, how Tasklines writes it].
+// Detection, coloring and what the AI is told are built from this.
 export const TASK_FIELDS = {
-  id: ['key', text => names(text)[0]], after: ['after', after, true],
-  due: ['due', date], start: ['start', date], done: ['done', date], created: ['created', date],
-  needs: ['needs', capabilities, true], gives: ['gives', capabilities, true], who: ['assignees', names, true],
-  est: ['estimate', estimate], every: ['recurrence', every], img: ['images', image, true],
+  id: ['key', text => names(text)[0]], after: ['after', after, true, 'after:name (waits for), after:name+2d'],
+  due: ['due', date, false, 'due:DATE'], start: ['start', date, false, 'start:DATE'], done: ['done', date, false, 'done:DATE'], created: ['created', date, false, 'created:DATE'],
+  needs: ['needs', capabilities, true, 'needs:ability'], gives: ['gives', capabilities, true, 'gives:ability'], who: ['assignees', names, true, 'who:person'],
+  est: ['estimate', estimate, false, 'est:2h'], every: ['recurrence', every, false, 'every:1w'], img: ['images', image, true],
 };
+// The fields Tasklines writes as `key:value` words; it has its own marks for a name and a picture.
+export const WORD_FIELDS = Object.freeze(Object.keys(TASK_FIELDS).filter(key => TASK_FIELDS[key][3]));
 // Evidence is opt-in. An unrecognized value stays in the existing title or note.
 export function readReferences(text) {
   const items = splitList(text);

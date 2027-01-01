@@ -1,4 +1,5 @@
-// Format metadata and dependency-free detection. Each format registers here, in
+import { WORD_FIELDS } from './fields.js';
+// Format metadata and detection, without loading a parser. Each format registers here, in
 // its parser, editor, guide, examples, source highlighting and tests together.
 export const FORMATS = Object.freeze([
   { id: 'tasklines', label: 'Tasklines', extensions: ['md'], mime: 'text/markdown' },
@@ -15,7 +16,7 @@ export const FORMAT_IDS = Object.freeze(['auto', ...FORMATS.map(format => format
 
 const BOX = /^\s*(?:[-*+]|\d{1,9}[.)])\s+\[.\](?=\s|$)/u;
 const ONLY_TASKLINES = /\s\^[A-Za-z][\w-]*(?=\s|$)|^\s*(?:[-*+]|\d{1,9}[.)])\s+\[[/-]\]\s/, ID = /\sid:\S/;
-const FIELD = /\s(?:due|start|done|created|after|needs|gives|who|est|every):\S/;
+const FIELD = new RegExp(String.raw`\s(?:${WORD_FIELDS.join('|')}):\S`);
 const REFERENCE = /\sref:"?(?:https?:\/\/|[a-f0-9]{7,64}(?=[",\s]|$))/i;
 const OBSIDIAN = /[📅📆🗓🛫⏳➕✅❌🔁🆔⛔🔺⏫🔼🔽⏬]/u;
 const ORG = /^\*+\s+(?:TODO|DONE)(?:\s|$)|^\*{2,}\s|^#\+(?:TITLE|title|(?:SEQ_|TYP_)?TODO):|^\s*:PROPERTIES:\s*$/;

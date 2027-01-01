@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { FORMATS } from '../../src/formats/registry.js';
+import { FORMATS, detect } from '../../src/formats/registry.js';
 import { loadParser } from '../../src/formats/parsers.js';
 import { EDITORS, EDIT_KINDS } from '../../src/formats/editors.js';
 import { WRITERS } from '../../src/convert/index.js';
 import { RULES } from '../../src/editor/modes.js';
 import { RENDERERS } from '../../src/render/view.js';
 import { LAYOUTS, SHOW } from '../../src/document.js';
+import { LAYOUT_LABELS } from '../../src/model/layouts.js';
+import { KINDS } from '../../src/edit/kinds.js';
+import { WORD_FIELDS } from '../../src/formats/fields.js';
+import { DESCRIBE } from '../../src/ai-type.js';
 import { STATES, STATUSES } from '../../src/model/states.js';
 import { examples } from '../../src/examples.js';
 import { buildModel, parseDocument } from '../../src/pipeline.js';
@@ -34,17 +38,29 @@ test('every format has a guide, and an example that is read as that format', asy
 test('every view has a renderer, a menu option and an example', async () => {
   const html = await read('index.html');
   assert.deepEqual(sorted(Object.keys(RENDERERS)), sorted(LAYOUTS));
-  assert.deepEqual(options(html, 'layout'), [...LAYOUTS]);
+  assert.deepEqual(options(html, 'layout'), [], 'the View menu is built from LAYOUT_LABELS');
+  assert.ok(Object.values(LAYOUT_LABELS).every(Boolean));
   assert.deepEqual(options(html, 'show'), [...SHOW]);
   assert.deepEqual(sorted(new Set(examples.map(({ document }) => document.todo.layout))), sorted(LAYOUTS));
 });
 test('every kind of edit a format offers is made by its editor', async () => {
-  const source = await read('src/edit/index.js');
+  const offered = new Set();
   for (const kinds of Object.values(EDIT_KINDS)) for (const kind of kinds) {
     const [name, status] = kind.split(':');
-    assert.ok(source.includes(`kind: '${name}'`), `src/edit/index.js describes ${name}`);
+    offered.add(name);
+    assert.ok(Object.hasOwn(KINDS, name), `src/edit/kinds.js describes ${name}`);
     if (status) assert.ok(STATUSES[status], `${kind} is a status`);
   }
+  assert.deepEqual(sorted(offered), sorted(Object.keys(KINDS)), 'every kind is offered by some format');
+});
+test('every field is found, colored and told to the AI', () => {
+  const rules = RULES.tasklines.start.map(({ regex }) => regex);
+  for (const key of WORD_FIELDS) {
+    assert.equal(detect(`- [ ] A ${key}:x`), 'tasklines', key);
+    assert.ok(rules.some(regex => regex && new RegExp(regex).exec(` ${key}:x`)?.[2] === `${key}:x`), `${key} is colored`);
+    assert.ok(DESCRIBE.includes(` ${key}:`), `${key} is described`);
+  }
+  for (const layout of LAYOUTS) assert.ok(DESCRIBE.includes(layout), layout);
 });
 test('every state has its words, and the examples use no other', async () => {
   for (const [name, state] of Object.entries(STATES)) assert.ok(state.label && state.word, name);
