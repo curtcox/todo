@@ -82,7 +82,7 @@
   "examples": {
     "tasklines-workshop": {
       "document": "9848e78aae534914fa758a0e0a60c89f4b9f5ec726a697f0dc9ce87405683184",
-      "cover": "d161d28afa1a3eda006acc6b141b29f5bf5e17268134d394efa3382f2a77c1bd"
+      "cover": "a39f9a628c18d951ab23f2556a36570cbc04dba8d2ca5d808bdb29a5991e28dc"
     },
     "tasklines-board": {
       "document": "a0382cbc49243293a6ae8f281860df4bd8cf22790fc679271ea1a92982f57810",
@@ -102,7 +102,7 @@
     },
     "tasklines-launch": {
       "document": "8c837e4f536803559cee05675d4527e06766f2481d8d6b23278f0377d23ae267",
-      "cover": "596e8d2722f8ad4e62ff82648f8e2e56d996e4fc5200ababbfba94934ff93df6"
+      "cover": "580bebef8109ac19249eaa625dca929f03d9dd76c3b0b5a8d8fa019185c55d51"
     },
     "tasklines-graph": {
       "document": "3ddbf0cc2b598dd4b71f160091b77d208735b7d9989a947d9cb342236cf92f4f",
@@ -110,11 +110,11 @@
     },
     "tasklines-calendar": {
       "document": "7c49ff92b76a9c5f8f82c8f1f15a9d340215d07994086b464ce9cb4ada3819cd",
-      "cover": "b8a16b129f69fe892dfa0ca918af17590f94fd335292283c5b699db468eb908b"
+      "cover": "c798ed69fbe5af4b307c17064e892b3a67650dca6bc6086447304f0bfbfba01c"
     },
     "tasklines-capabilities": {
       "document": "3f121424d083e919e744fbd233c942b9571373001a8524b0baf423ad37d38d70",
-      "cover": "b5c1d8963c40447cdaeae3c166d042dfef2298092557517457689190d28fa1fa"
+      "cover": "c60bcc386ff6edf218129068b2fd19b4c3b2cafd0c0f3bdd2f350fb8c6087d97"
     },
     "tasklines-workload": {
       "document": "7396ef6f3bcfb32bdb401b7ec3755b11e1bd8ae76bd5e536fc8c9bedac35c032",
@@ -126,7 +126,7 @@
     },
     "gfm-basic": {
       "document": "8887302136d46f2c12fe4b549d7837deea3ea7e92a40209a817efe4607da0958",
-      "cover": "57f5ddb764eeb2096c37fdec61924132f07835bb503464fc96d57fd2c3e86541"
+      "cover": "c8334756d85548ee77827641cfe883c56d66a2e323f171f28dd67502f8635b69"
     },
     "gfm-workshop": {
       "document": "55e15476c6fbf56bb0a829ebf50527527ebd7cfcd243012d40bd9ec83a392a1a",
@@ -138,19 +138,19 @@
     },
     "todotxt-workshop": {
       "document": "199acc48c8240d311ef8e297d17615248d88f136dc6311505db6e50e0f2430fa",
-      "cover": "b589eb3ecaf8c3a90055a96846d33a007743d986c38f8b31c52f7c8e7ba44ff2"
+      "cover": "d4a4e4a4ce5f4dd3e99f3e3411b59637bdd41889c820290046690527cd0f2210"
     },
     "org-workshop": {
       "document": "857031fad2cc8154be8765b822eaef6b9cd51f44dceab00d8eb507192bc0fc1f",
-      "cover": "a52afac04b91f4e25e357e27ebaa9a8e300d0dc00b95f6884f791179b8a850c5"
+      "cover": "7e462c8102abbb8ab8842bdcc3f76558a2caab15b12ad8aa315e97ac0b39e05e"
     },
     "taskpaper-workshop": {
       "document": "a855591f1d0ebd94d7750046aa6dc1fe637cd9fb269fc1ed43ecffbaefd7af33",
-      "cover": "0f326ac6c0d0b930da8707adb594eb4c70404923505dfe1b10bf0269dc4af142"
+      "cover": "0ac1b69e77518c15531f24b3eaab7970893a85f791cae46e620e2fcee0df106a"
     },
     "xit-workshop": {
       "document": "0a6299d23b4170d383095596ed4b43f0df882a435c73711d95d09ec4f27b2d5a",
-      "cover": "c87740f6009c0231a8e15fdc2c80df15af13060dac13501300749843cf7d3581"
+      "cover": "c32c110ed656571b2fef7e2bbaba35413efdf13257f6e9ffd1618ce559b0a619"
     },
     "ical-workshop": {
       "document": "3887ecdb41ac4a99618b23a283aee02d70a04c120997377e26b7f99b2a12a77e",
@@ -158,7 +158,7 @@
     },
     "mermaid-launch": {
       "document": "3b01fd56a4aa8ade5569d09fe4e1c38902f3bf168513978f990848105eb11041",
-      "cover": "9ffd1b2852d1ef6887f83cdcf59d9937943fd9fbb5d57270a013f10088ef9893"
+      "cover": "34ea68d1c338bb5c9b3d3559a7e2fd6d3a8c7f493932fc4cd7f4e396a5a58e1e"
     },
     "tasklines-problems": {
       "document": "8830c049399db250c2dea2b7e8a33a5bc46175ecc3bb0104b6acf1965c821fcf",
